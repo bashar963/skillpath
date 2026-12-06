@@ -13,7 +13,7 @@ a project, or a new stack.
 |---|---|
 | Skill graph: catalog from `skills.json`, prerequisites, custom skills | done |
 | Skill profile: skills, levels, experience, goal | done |
-| Gap analysis from the skill graph (`skills.json`), with skills added or removed | planned |
+| Gap analysis from the skill graph (`skills.json`), with skills added or removed | done |
 | Learning path to the missing skills | planned |
 | Progress check: done, next, and what changes when the path changes | planned |
 | Agent feature with a deterministic fallback when the LLM call fails | planned |
@@ -49,6 +49,10 @@ start without the URL, and turns the H2 console and Swagger UI off:
 | `PUT /api/v1/profiles/{id}/skills/{skillId}` `{"level": "BEGINNER", "years": 1}` | Adds a skill or changes its level |
 | `DELETE /api/v1/profiles/{id}/skills/{skillId}` | Removes a skill |
 | `PUT /api/v1/profiles/{id}/goal` `{"type": "role", "title": "Backend developer"}` | Changes the goal |
+| `GET /api/v1/profiles/{id}/gap` | Skills missing for the goal, prerequisites first, and which source chose the targets |
+| `PUT /api/v1/profiles/{id}/gap/skills/{skillId}` | Adds a skill (and its prerequisites) to the gap |
+| `DELETE /api/v1/profiles/{id}/gap/skills/{skillId}` | Removes a skill from the gap |
+| `DELETE /api/v1/profiles/{id}/gap/adjustments` | Forgets all additions and removals |
 
 Errors are RFC 9457 problem details (`application/problem+json`). Validation errors list every invalid field
 under `errors`.
@@ -67,6 +71,18 @@ curl -X POST localhost:8080/api/v1/profiles -H "Content-Type: application/json" 
 ```
 
 Data is stored in `./data/` (H2 file database, git-ignored). Delete that folder to start fresh.
+
+## How the gap is worked out
+
+1. The goal becomes target skills. A `stack` goal is its skill. A `role` goal is matched against the
+   role templates in `src/main/resources/goal-templates.json` (for example "Senior back-end engineer"
+   matches *Backend developer*), plus any skills its title names. A `project` goal gets the skills its
+   description names, also by alias ("Postgres" is PostgreSQL). `targets.source` says which of these
+   answered: `STACK`, `ROLE_TEMPLATE`, `KEYWORDS` or `NONE`.
+2. Each target brings its prerequisites from the skill graph.
+3. Skills the user added come in with their prerequisites; skills the user removed go out.
+4. A skill held at `INTERMEDIATE` or above is covered; one held at `BEGINNER` or not at all is
+   missing. Missing skills are listed prerequisites first.
 
 ## Repository layout
 

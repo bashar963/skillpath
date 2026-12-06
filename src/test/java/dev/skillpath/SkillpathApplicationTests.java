@@ -3,6 +3,8 @@ package dev.skillpath;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.skillpath.gap.GapService;
+import dev.skillpath.gap.TargetSource;
 import dev.skillpath.profile.Goal;
 import dev.skillpath.profile.Proficiency;
 import dev.skillpath.profile.Profile;
@@ -34,6 +36,9 @@ class SkillpathApplicationTests {
 	private ProfileService profiles;
 
 	@Autowired
+	private GapService gaps;
+
+	@Autowired
 	private MockMvcTester mvc;
 
 	@Test
@@ -56,6 +61,23 @@ class SkillpathApplicationTests {
 		assertThat(custom.origin()).isEqualTo(SkillOrigin.CUSTOM);
 		assertThat(catalog.graph().size()).isEqualTo(101);
 		assertThat(catalog.graph().prerequisitesOf(custom.id())).containsExactly(sql);
+	}
+
+	@Test
+	void gapFollowsTheGoalAndTheUsersAdjustments() {
+		var sam = profiles.create(new ProfileRequest("Sam", 6,
+				List.of(new ProfileSkill(124, Proficiency.EXPERT, 6)), new Goal.Role("Backend developer")));
+
+		var gap = gaps.analyse(sam.id());
+		assertThat(gap.targets().source()).isEqualTo(TargetSource.ROLE_TEMPLATE);
+		assertThat(gap.missing()).extracting(m -> m.skill().name()).contains("SQL", "PostgreSQL", "Docker");
+
+		var docker = catalog.graph().findByName("Docker").orElseThrow();
+		var adjusted = gaps.removeSkill(sam.id(), docker.id());
+		assertThat(adjusted.missing()).extracting(m -> m.skill().name()).doesNotContain("Docker");
+		assertThat(adjusted.removed()).containsExactly(docker);
+
+		assertThat(gaps.resetAdjustments(sam.id()).removed()).isEmpty();
 	}
 
 	@Test

@@ -163,6 +163,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D11. Gap analysis: goals become target skills through role templates and skill-name matching; user changes are stored apart from the goal
+
+- **When:** day 2
+- **Area:** domain model, data
+- **Context:** D5 keeps goals as the user wrote them. Gap analysis has to turn a role title or a project description into skills without the LLM, because the LLM feature must have a deterministic fallback and that fallback has to be useful on its own. The brief also says skills can be added to or removed from the gap.
+- **Options considered:** a hard-coded `switch` of roles; role templates in a JSON resource; matching skill names in free text; sending every goal to the LLM. For user changes: edit the target list stored on the profile; store additions and removals separately.
+- **Choice:** `goal-templates.json` holds nine stack-neutral role templates and a few skill aliases ("Postgres", "K8s"); it is checked against the catalog at startup. A role title picks the template with the longest alias it contains, plus skills its title names; a project gets the skills its description names, as whole words, longest name first, so "PostgreSQL" is never also "SQL". Every gap says which source chose its targets (`STACK`, `ROLE_TEMPLATE`, `KEYWORDS`, `NONE`). Targets bring their prerequisites; a skill held at `INTERMEDIATE` or above counts as covered. Additions and removals are rows in `gap_adjustment`, one per skill, and survive a goal change. `Gap.of` is a pure function, so the rules are unit-tested without Spring.
+- **Why:** templates are data, so they can grow without code, and the startup check stops a typo from silently dropping a skill. Naming the source prepares the agent feature, whose LLM answer becomes one more source with these rules as its fallback. Keeping adjustments apart from the goal means "I don't want Docker" still holds after the user rewords the goal. Trade-off: keyword matching takes words literally, so a project that says "design" gets the Design skill; the user can remove it, and the LLM will do better. The catalog's own parents also show through: AWS lists DevOps as its prerequisite (see D4).
+- **Agent's role:** proposed the templates, the longest-match rule and the stored adjustments; I chose `INTERMEDIATE` as the line for "known".
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

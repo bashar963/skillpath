@@ -1,0 +1,67 @@
+{
+  "roles": [
+    {
+      "role": "Backend developer",
+      "aliases": ["backend", "back end", "server side", "api developer"],
+      "skills": ["SQL", "PostgreSQL", "REST API", "Git", "Docker", "Microservices", "Redis", "Linux"]
+    },
+    {
+      "role": "Frontend developer",
+      "aliases": ["frontend", "front end", "ui developer", "web developer"],
+      "skills": ["HTML", "CSS", "JavaScript", "TypeScript", "React.js", "Git", "Jest", "Vite"]
+    },
+    {
+      "role": "Full-stack developer",
+      "aliases": ["full stack", "fullstack"],
+      "skills": ["HTML", "CSS", "TypeScript", "React.js", "Node.js", "SQL", "REST API", "Docker", "Git"]
+    },
+    {
+      "role": "Mobile developer",
+      "aliases": ["mobile", "app developer"],
+      "skills": ["Mobile", "Android", "Kotlin", "iOS", "Flutter", "Firebase", "REST API", "Git"]
+    },
+    {
+      "role": "DevOps engineer",
+      "aliases": ["devops", "sre", "site reliability", "platform engineer", "cloud engineer"],
+      "skills": ["Linux", "Bash", "Docker", "Kubernetes", "Terraform", "AWS", "GitHub Actions", "Grafana"]
+    },
+    {
+      "role": "Data engineer",
+      "aliases": ["data engineer", "etl developer"],
+      "skills": ["Python", "SQL", "Data Engineering", "Pandas", "Docker", "AWS"]
+    },
+    {
+      "role": "Data analyst",
+      "aliases": ["data analyst", "bi developer", "analytics"],
+      "skills": ["SQL", "Data Analytics", "Python", "Pandas", "Microsoft Power BI", "Tableau"]
+    },
+    {
+      "role": "QA engineer",
+      "aliases": ["qa", "tester", "test engineer", "sdet", "quality assurance"],
+      "skills": ["QA", "Automation Testing", "Playwright", "Cypress", "Postman", "Jest"]
+    },
+    {
+      "role": "AI engineer",
+      "aliases": ["ai engineer", "ml engineer", "machine learning engineer", "llm engineer"],
+      "skills": ["Python", "Machine Learning", "AI Engineering", "Prompt Engineering", "RAG", "OpenAI API", "LangChain"]
+    }
+  ],
+  "skillAliases": {
+    "React.js": ["React", "ReactJS"],
+    "Vue.js": ["Vue", "VueJS"],
+    "Node.js": ["Node", "NodeJS"],
+    "Next.js": ["NextJS"],
+    "Nest.js": ["NestJS"],
+    "Express.js": ["ExpressJS"],
+    "PostgreSQL": ["Postgres"],
+    "Kubernetes": ["K8s"],
+    "JavaScript": ["JS"],
+    "TypeScript": ["TS"],
+    "Golang": ["Go lang"],
+    "Machine Learning": ["ML"],
+    "Google Cloud": ["GCP"],
+    "REST API": ["REST", "RESTful API", "RESTful"],
+    "C#": ["CSharp"],
+    "Microsoft Power BI": ["Power BI"]
+  }
+}
