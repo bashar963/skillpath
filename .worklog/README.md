@@ -139,6 +139,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D9. `dev` and `prod` profiles; `dev` is the default
+
+- **When:** day 2
+- **Area:** configuration, security
+- **Context:** the local setup (file H2 with user `sa`, H2 console, Swagger UI) sat in the one `application.properties`, so a deployed instance would get a database console and a local database by default.
+- **Options considered:** one file plus environment overrides; `dev` and `prod` profile files with `dev` as the default.
+- **Choice:** `application.properties` keeps what every environment shares. `application-dev.properties` holds the local database and console and is the default profile, so `./gradlew bootRun` still needs no flags. `application-prod.properties` reads the database from `SKILLPATH_DB_*` environment variables, fails to start without the URL, and disables the H2 console and Swagger UI.
+- **Why:** reviewers keep the one-command start from D2, while a deployment has to name its database and gets nothing for debugging switched on. This also follows the CLAUDE.md rule that secrets come only from the environment. Trade-off: only the H2 driver ships for now; a Postgres deployment adds one runtime dependency.
+- **Agent's role:** proposed `spring.profiles.default=dev` to keep D2's one-command start, and started the jar under both profiles to check the console and docs are off in `prod`.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

@@ -31,6 +31,11 @@ Health check: `curl http://localhost:8080/actuator/health`
 
 API docs: Swagger UI at http://localhost:8080/swagger-ui.html, OpenAPI JSON at `/v3/api-docs`.
 
+Profiles: `dev` is the default (H2 file under `./data/`, H2 console, Swagger UI). `prod` takes the
+database from `SKILLPATH_DB_URL`, `SKILLPATH_DB_USERNAME` and `SKILLPATH_DB_PASSWORD`, refuses to
+start without the URL, and turns the H2 console and Swagger UI off:
+`SKILLPATH_DB_URL=... java -jar build/libs/skillpath-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod`
+
 ## API
 
 | Method and path | What it does |
