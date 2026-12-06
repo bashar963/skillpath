@@ -17,8 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.data.core.PropertyReferenceException;
-import org.springframework.data.core.TypeInformation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -89,24 +87,77 @@ class ProfileControllerTest {
 	}
 
 	@Test
-	void pageSizeIsCapped() {
+	void sortsByAnAllowedFieldInEitherDirection() {
 		given(profiles.list(any())).willAnswer(call -> Page.empty(call.getArgument(0)));
 
-		assertThat(mvc.get().uri("/api/v1/profiles?size=5000")).hasStatusOk();
-		then(profiles).should().list(PageRequest.of(0, 100, Sort.by("id")));
+		assertThat(mvc.get().uri("/api/v1/profiles?page=2&size=5&sort=name,desc")).hasStatusOk();
+		then(profiles).should().list(PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "name")));
 	}
 
 	@Test
-	void unknownSortPropertyIsABadRequest() {
-		given(profiles.list(any())).willThrow(
-				new PropertyReferenceException("vibes", TypeInformation.of(Profile.class), List.of()));
-
-		assertThat(mvc.get().uri("/api/v1/profiles?sort=vibes"))
+	void wrongPageSizeOrSortIsABadRequestThatSaysWhatIsAllowed() {
+		assertThat(mvc.get().uri("/api/v1/profiles?page=-1&size=5000&sort=[\"string\"]"))
 				.hasStatus(HttpStatus.BAD_REQUEST)
 				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
 				.bodyJson().isLenientlyEqualTo("""
-						{"detail": "Cannot sort by 'vibes'"}
+						{"errors": [
+						  {"field": "page", "message": "must be greater than or equal to 0"},
+						  {"field": "size", "message": "must be less than or equal to 100"},
+						  {"field": "sort",
+						   "message": "must be id, name or yearsOfExperience, optionally followed by ,asc or ,desc"}]}
 						""");
+		verifyNoInteractions(profiles);
+	}
+
+	@Test
+	void sortingByAFieldOutsideTheApiIsABadRequest() {
+		assertThat(mvc.get().uri("/api/v1/profiles?sort=goalType")).hasStatus(HttpStatus.BAD_REQUEST);
+		assertThat(mvc.get().uri("/api/v1/profiles?page=abc")).hasStatus(HttpStatus.BAD_REQUEST);
+		verifyNoInteractions(profiles);
+	}
+
+	@Test
+	void anUnknownLevelListsTheAllowedLevels() {
+		assertThat(mvc.put().uri("/api/v1/profiles/1/skills/56").contentType(MediaType.APPLICATION_JSON).content("""
+				{"level": "GURU", "years": 1}
+				"""))
+				.hasStatus(HttpStatus.BAD_REQUEST)
+				.bodyJson().isLenientlyEqualTo("""
+						{"detail": "Invalid value 'GURU' for 'level': must be one of BEGINNER, INTERMEDIATE, ADVANCED, EXPERT"}
+						""");
+	}
+
+	@Test
+	void aBodyThatIsNotAnObjectOrIsMissingIsNamedAsSuch() {
+		assertThat(mvc.post().uri("/api/v1/profiles").contentType(MediaType.APPLICATION_JSON).content("[]"))
+				.hasStatus(HttpStatus.BAD_REQUEST)
+				.bodyJson().isLenientlyEqualTo("""
+						{"detail": "Request body must be a JSON object with the documented fields"}
+						""");
+		assertThat(mvc.post().uri("/api/v1/profiles").contentType(MediaType.APPLICATION_JSON).content("null"))
+				.hasStatus(HttpStatus.BAD_REQUEST)
+				.bodyJson().isLenientlyEqualTo("""
+						{"detail": "Request body is missing"}
+						""");
+		assertThat(mvc.post().uri("/api/v1/profiles").contentType(MediaType.APPLICATION_JSON).content("{\"name\": tru"))
+				.hasStatus(HttpStatus.BAD_REQUEST)
+				.bodyJson().isLenientlyEqualTo("""
+						{"detail": "Request body is not valid JSON"}
+						""");
+	}
+
+	@Test
+	void anUnexpectedErrorIsA500ProblemThatGivesNothingAway() {
+		given(profiles.get(1)).willThrow(new IllegalStateException("connection pool exhausted at db-7"));
+
+		assertThat(mvc.get().uri("/api/v1/profiles/1"))
+				.hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.bodyJson().isLenientlyEqualTo("""
+						{"title": "Internal error", "status": 500,
+						 "detail": "Something went wrong on our side. The error has been logged."}
+						""");
+		assertThat(mvc.get().uri("/api/v1/profiles/1")).bodyText().doesNotContain("db-7", "IllegalState");
 	}
 
 	@Test
@@ -145,7 +196,7 @@ class ProfileControllerTest {
 				"""))
 				.hasStatus(HttpStatus.BAD_REQUEST)
 				.bodyJson().isLenientlyEqualTo("""
-						{"detail": "Request body is not valid JSON"}
+						{"detail": "Missing or unknown 'type' for 'body'"}
 						""");
 		verifyNoInteractions(profiles);
 	}

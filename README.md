@@ -43,7 +43,7 @@ start without the URL, and turns the H2 console and Swagger UI off:
 | `GET /api/v1/skills?q=react` | Skills sorted by name, optionally filtered by part of the name |
 | `GET /api/v1/skills/{id}` | One skill with its prerequisites (root first) and children |
 | `POST /api/v1/skills` `{"name": "PL/pgSQL", "parentId": 14}` | Adds a custom skill (`parentId` optional) |
-| `GET /api/v1/profiles?page=0&size=20&sort=name` | One page of profiles (default sort by id; `size` at most 100) |
+| `GET /api/v1/profiles?page=0&size=10&sort=name,desc` | One page of profiles. `size` 1 to 100; `sort` is `id` (default), `name` or `yearsOfExperience`, optionally with `,asc` or `,desc` |
 | `POST /api/v1/profiles` | Creates a profile (example below) |
 | `GET /api/v1/profiles/{id}`, `PUT /api/v1/profiles/{id}` | Reads or replaces a profile |
 | `PUT /api/v1/profiles/{id}/skills/{skillId}` `{"level": "BEGINNER", "years": 1}` | Adds a skill or changes its level |

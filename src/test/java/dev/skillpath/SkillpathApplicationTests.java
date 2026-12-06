@@ -1,7 +1,6 @@
 package dev.skillpath;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.skillpath.gap.GapService;
 import dev.skillpath.gap.TargetSource;
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -135,12 +133,5 @@ class SkillpathApplicationTests {
 		assertThat(stored.goal()).isEqualTo(new Goal.Role("Backend developer"));
 		assertThat(profiles.list(PageRequest.of(0, 10, Sort.by("name"))).getContent())
 				.extracting(Profile::id).contains(stored.id());
-	}
-
-	/** The web layer turns this exception into a 400, so the repository must not wrap it. */
-	@Test
-	void sortingByAnUnknownPropertyFailsWithAPropertyReference() {
-		assertThatThrownBy(() -> profiles.list(PageRequest.of(0, 10, Sort.by("vibes"))))
-				.isInstanceOf(PropertyReferenceException.class);
 	}
 }
