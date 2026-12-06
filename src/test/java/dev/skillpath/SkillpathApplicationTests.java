@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.skillpath.gap.GapService;
 import dev.skillpath.gap.TargetSource;
+import dev.skillpath.path.PathService;
 import dev.skillpath.profile.Goal;
 import dev.skillpath.profile.Proficiency;
 import dev.skillpath.profile.Profile;
@@ -37,6 +38,9 @@ class SkillpathApplicationTests {
 
 	@Autowired
 	private GapService gaps;
+
+	@Autowired
+	private PathService paths;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -78,6 +82,17 @@ class SkillpathApplicationTests {
 		assertThat(adjusted.removed()).containsExactly(docker);
 
 		assertThat(gaps.resetAdjustments(sam.id()).removed()).isEmpty();
+	}
+
+	@Test
+	void pathFollowsTheGap() {
+		var sam = profiles.create(new ProfileRequest("Sam", 6,
+				List.of(new ProfileSkill(124, Proficiency.EXPERT, 6)), new Goal.Stack(80)));
+
+		var path = paths.pathFor(sam.id(), 10);
+
+		assertThat(path.steps()).extracting(step -> step.skill().name()).containsExactly("Java", "Spring Boot");
+		assertThat(path.weeks()).isEqualTo(7);
 	}
 
 	@Test

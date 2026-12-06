@@ -127,6 +127,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `54f667f`
 - **Looking back:**
 
+### D12. Learning path computed from the gap on every request, one chain at a time, with simple visible estimates
+
+- **When:** day 2
+- **Area:** domain model, API
+- **Context:** the path must show how to reach the missing skills, and the progress check (next) must see it change when the goal or gap changes.
+- **Options considered:** store a generated path; compute it from the gap each time. For order: by depth across all skills; one prerequisite chain per target at a time. For effort: none; a fixed rule; per-skill numbers.
+- **Choice:** `LearningPath.of(gap, graph, hoursPerWeek)` is a pure function called on every request. Goal skills come in the goal's order, then added skills, each right after the missing skills it builds on. A new skill is 40 hours (24 if it builds on another), half that from beginner; steps are scheduled week by week. Each step has a one-sentence focus.
+- **Why:** a computed path can never disagree with the gap, and finishing a chain before the next one is how people learn. The fixed rule is crude but visible in the README, so nobody mistakes it for a promise. Progress will store what is done, not the path itself. Trade-off: estimates ignore related experience (Kotlin to Java); the agent feature can refine them.
+- **Agent's role:** proposed chain order and the estimate rule; I chose hours per week as the only input.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

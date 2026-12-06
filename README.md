@@ -14,7 +14,7 @@ a project, or a new stack.
 | Skill graph: catalog from `skills.json`, prerequisites, custom skills | done |
 | Skill profile: skills, levels, experience, goal | done |
 | Gap analysis from the skill graph (`skills.json`), with skills added or removed | done |
-| Learning path to the missing skills | planned |
+| Learning path to the missing skills | done |
 | Progress check: done, next, and what changes when the path changes | planned |
 | Agent feature with a deterministic fallback when the LLM call fails | planned |
 
@@ -53,6 +53,7 @@ start without the URL, and turns the H2 console and Swagger UI off:
 | `PUT /api/v1/profiles/{id}/gap/skills/{skillId}` | Adds a skill (and its prerequisites) to the gap |
 | `DELETE /api/v1/profiles/{id}/gap/skills/{skillId}` | Removes a skill from the gap |
 | `DELETE /api/v1/profiles/{id}/gap/adjustments` | Forgets all additions and removals |
+| `GET /api/v1/profiles/{id}/path?hoursPerWeek=10` | Ordered steps to close the gap, with hours and weeks (`hoursPerWeek` 1 to 60) |
 
 Errors are RFC 9457 problem details (`application/problem+json`). Validation errors list every invalid field
 under `errors`.
@@ -83,6 +84,13 @@ Data is stored in `./data/` (H2 file database, git-ignored). Delete that folder 
 3. Skills the user added come in with their prerequisites; skills the user removed go out.
 4. A skill held at `INTERMEDIATE` or above is covered; one held at `BEGINNER` or not at all is
    missing. Missing skills are listed prerequisites first.
+
+## How the learning path is built
+
+One step per missing skill. Goal skills come in the order the goal names them, then added skills;
+each comes right after the missing skills it builds on, so one chain (Java, then Spring Boot) is
+finished before the next starts. A new skill is 40 hours, or 24 if it builds on another; taking a
+beginner skill to intermediate is half that. Steps are scheduled week by week at `hoursPerWeek`.
 
 ## Repository layout
 
