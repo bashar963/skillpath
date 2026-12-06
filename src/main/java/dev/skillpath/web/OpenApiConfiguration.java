@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Title and summary for the generated OpenAPI document (D8). springdoc builds the paths and
+ * Title and summary for the generated OpenAPI document (D7). springdoc builds the paths and
  * schemas from the controllers and records; Swagger UI serves them at {@code /swagger-ui.html}.
  */
 @Configuration(proxyBeanMethods = false)

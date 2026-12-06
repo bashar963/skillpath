@@ -13,7 +13,7 @@ Judges score how *idiomatic Java* the code is, so write Java, not Kotlin-in-Java
 ## Java conventions (enforced in review)
 
 - Package by feature (`skillgraph`, `profile`, `gap`, `path`, `progress`, `agent`), not by layer.
-  The only subpackage is `<feature>/dto` for API request/response records (D10); entities,
+  The only subpackage is `<feature>/dto` for API request/response records (D3); entities,
   repositories and helpers stay flat in the feature package so they can stay package-private.
 - Immutable value types are `record`s. Closed sets of variants are `sealed interface`s handled with pattern-matching `switch` (no `default` branch, so the compiler checks exhaustiveness).
 - `Optional` only as a return type, never as a field or parameter. Never return `null` from a public method.
