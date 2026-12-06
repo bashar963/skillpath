@@ -43,6 +43,8 @@ The first command should list the commits for that decision. The second should s
 
 ## Decisions
 
+Related decisions share one entry, and its heading lists every ID, so each `Decision: Dn` trailer still points to a heading here.
+
 ### D1. Java 25 with Spring Boot 4.2, built with Gradle Kotlin DSL
 
 - **When:** day 1
@@ -55,27 +57,27 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
-### D2. H2 in file mode, with Flyway migrations and JPA
+### D2, D9. H2 file database with Flyway; `dev` and `prod` profiles, `dev` by default
 
-- **When:** day 1
-- **Area:** data
-- **Context:** profiles, goals, paths and progress must be stored and survive a restart for the demo, and judges must be able to run the service locally with no setup.
-- **Options considered:** in-memory maps; H2 file database; PostgreSQL via Docker Compose.
-- **Choice:** H2 file database under `./data/`, schema owned by Flyway, Hibernate set to `validate`.
-- **Why:** nothing to install for reviewers, data survives restarts, and Flyway migrations are the idiomatic way to own a schema in Spring. Trade-off: H2 is not production Postgres; the SQL stays portable so switching is a config change.
-- **Agent's role:** the agent proposed the options; I chose no Docker so running it stays one command.
+- **When:** D2 day 1, D9 day 2
+- **Area:** data, configuration, security
+- **Context:** profiles, gaps, paths and progress must survive a restart for the demo, judges must run the service with no setup, and a deployed instance must not get a database console or a local database by default.
+- **Options considered:** in-memory maps; H2 file database; PostgreSQL via Docker Compose. For settings: one file plus environment overrides; `dev` and `prod` profile files.
+- **Choice:** H2 file database under `./data/`, schema owned by Flyway, Hibernate set to `validate` (D2). `application-dev.properties` holds the local database and H2 console and is the default profile, so `./gradlew bootRun` needs no flags; `application-prod.properties` reads the database from `SKILLPATH_DB_*` variables, fails to start without the URL, and turns off the H2 console and Swagger UI (D9).
+- **Why:** nothing to install for reviewers, data survives restarts, and Flyway is the idiomatic way to own a schema in Spring. A deployment has to name its database and gets nothing for debugging switched on; secrets come only from the environment. Trade-off: H2 is not production Postgres; the SQL stays portable, and a Postgres deployment adds one driver.
+- **Agent's role:** proposed the options and `spring.profiles.default=dev`, and started the jar under both profiles to check the console and docs are off in `prod`; I chose no Docker so running it stays one command.
 - **Commits:**
 - **Looking back:**
 
-### D3. Package by feature, and a modern-Java style guide for the agent
+### D3, D6, D10. Package by feature, enforced by Spring Modulith, with API records in a `dto` subpackage
 
-- **When:** day 1
+- **When:** D3 day 1, D6 and D10 day 2
 - **Area:** agent setup, architecture
-- **Context:** coming from Kotlin, both the agent and I can drift into Kotlin habits (nullable everything, data classes everywhere, extension-style utilities). Judges score idiomatic Java.
-- **Options considered:** fix style in review afterwards; write the rules once in `CLAUDE.md` so every agent session follows them.
-- **Choice:** `CLAUDE.md` with Java conventions: package by feature, records for values, sealed interfaces with exhaustive `switch`, `Optional` only as a return type, constructor injection, record DTOs at the web edge, `ProblemDetail` errors, and the LLM fallback rule.
-- **Why:** rules the agent reads in every session cost less than fixing style afterwards. Trade-off: the file has to stay short to stay useful.
-- **Agent's role:** drafted the conventions; I reviewed them against what I know from Kotlin and Spring.
+- **Context:** coming from Kotlin, both the agent and I can drift into Kotlin habits, and judges score idiomatic Java. Package by feature only suggests boundaries: nothing stopped one feature reaching into another's repository. Later I wanted feature folders easier to scan.
+- **Options considered:** fix style in review, or write rules once in `CLAUDE.md`. For boundaries: review only, hand-written ArchUnit rules, Spring Modulith. For layout: a full layer split inside each feature, flat packages, or only API records in `<feature>/dto`.
+- **Choice:** `CLAUDE.md` with Java conventions (package by feature, records, sealed interfaces with exhaustive `switch`, `Optional` only as a return type, constructor injection, record DTOs, `ProblemDetail` errors, the LLM fallback rule) (D3). `ModularityTests` runs Spring Modulith's `verify()`, failing the build on cycles or on access to another feature's internals (D6, test scope only). API request and response records live in `<feature>/dto`; entities, repositories and helpers stay flat and package-private (D10).
+- **Why:** rules the agent reads every session cost less than fixing style afterwards, and one test enforces what the layout only suggests. Java has no "visible to the parent package" modifier, so a full layer split would have made entities and repositories public and weakened both. Trade-off: a feature folder still mixes controller, service and persistence files.
+- **Agent's role:** drafted the conventions; Modulith and the layer split came from a generic project template I pasted, and the agent kept what fit (dropping Lombok, MapStruct, Spring Security) and pointed out what a full split would expose. I chose the `dto`-only middle ground.
 - **Commits:**
 - **Looking back:**
 
@@ -103,63 +105,15 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
-### D6. Feature boundaries checked by Spring Modulith in a test
-
-- **When:** day 2
-- **Area:** architecture, tooling
-- **Context:** D3 packages by feature, but nothing stopped one feature from reaching into another's repository or entity, and more features (gap, path, progress, agent) are coming.
-- **Options considered:** rely on review; ArchUnit rules written by hand; Spring Modulith's `ApplicationModules.verify()`.
-- **Choice:** Spring Modulith (test dependency only). Each top-level package is a module; `ModularityTests` fails the build on cycles or on access to another module's internal types.
-- **Why:** one line of test enforces the boundaries the package layout only suggests, and it knows Spring's conventions, so no hand-written rules. Trade-off: one more dependency, kept to test scope.
-- **Agent's role:** suggested in a generic project template I pasted; the agent kept the parts that fit D1–D5 and dropped the rest (Lombok, MapStruct, Postgres, Spring Security).
-- **Commits:**
-- **Looking back:**
-
-### D7. API under `/api/v1`; the profile list is paged, the skill list is not
-
-- **When:** day 2
-- **Area:** API
-- **Context:** gap, path and progress endpoints are still to come, and a UI may follow. Profiles grow with use; the skill catalog is about 100 entries held in memory.
-- **Options considered:** no version prefix; version in a header; `/api/v1` in the path. For lists: page everything; page only what grows.
-- **Choice:** every endpoint under `/api/v1`. `GET /api/v1/profiles` takes `page`, `size` (at most 100) and `sort` (by id unless asked), and answers with Spring Data's `PagedModel` (`content` plus `page` metadata). An unknown `sort` property is a 400 problem detail, not a 500. Skill search stays a plain list.
-- **Why:** a path prefix is the most visible and easiest to call from curl or a browser. `PagedModel` is Spring Data's stable JSON shape for pages, so no page DTO of our own. Paging the skill search would only add round trips over a small in-memory list. Trade-off: renaming paths on day 2 changes the README examples once.
-- **Agent's role:** came from the same template; the agent proposed keeping skill search unpaged and turning bad sort properties into 400s.
-- **Commits:**
-- **Looking back:**
-
-### D8. OpenAPI document and Swagger UI generated by springdoc
+### D7, D8. API under `/api/v1`, only growing lists paged, documented by springdoc
 
 - **When:** day 2
 - **Area:** API, tooling
-- **Context:** judges and any UI need to see and try the endpoints without reading the code; the README table only lists them.
-- **Options considered:** README only; a hand-written `openapi.yaml`; springdoc generating the document from the controllers.
-- **Choice:** springdoc-openapi 3.2 (the line for Spring Boot 4) with Swagger UI at `/swagger-ui.html` and JSON at `/v3/api-docs`, limited to `/api/**`. A small `OpenApiConfiguration` sets the title; no annotations on controllers or records.
-- **Why:** the document comes from the code, so it cannot drift from it, and the records already describe the bodies. Trade-off: one runtime dependency outside the Spring BOM, so its version is pinned by hand; the smoke test checks the document lists the `/api/v1` paths.
-- **Agent's role:** checked which springdoc line supports Boot 4.2 and kept the controllers free of documentation annotations.
-- **Commits:**
-- **Looking back:**
-
-### D9. `dev` and `prod` profiles; `dev` is the default
-
-- **When:** day 2
-- **Area:** configuration, security
-- **Context:** the local setup (file H2 with user `sa`, H2 console, Swagger UI) sat in the one `application.properties`, so a deployed instance would get a database console and a local database by default.
-- **Options considered:** one file plus environment overrides; `dev` and `prod` profile files with `dev` as the default.
-- **Choice:** `application.properties` keeps what every environment shares. `application-dev.properties` holds the local database and console and is the default profile, so `./gradlew bootRun` still needs no flags. `application-prod.properties` reads the database from `SKILLPATH_DB_*` environment variables, fails to start without the URL, and disables the H2 console and Swagger UI.
-- **Why:** reviewers keep the one-command start from D2, while a deployment has to name its database and gets nothing for debugging switched on. This also follows the CLAUDE.md rule that secrets come only from the environment. Trade-off: only the H2 driver ships for now; a Postgres deployment adds one runtime dependency.
-- **Agent's role:** proposed `spring.profiles.default=dev` to keep D2's one-command start, and started the jar under both profiles to check the console and docs are off in `prod`.
-- **Commits:**
-- **Looking back:**
-
-### D10. API records in a `dto` subpackage; everything else stays flat in the feature
-
-- **When:** day 2
-- **Area:** architecture
-- **Context:** I wanted each feature's files grouped by role (dto, repository, service, entity) so the folders are easier to scan.
-- **Options considered:** a full layer split inside each feature (`controller/`, `service/`, `repository/`, `data/`, `dto/`); keep D3's flat feature package; move only the API records into `<feature>/dto`.
-- **Choice:** only `dto/`. `ProfileRequest`, `ProfileResponse`, `ProfileSummary`, `SkillRating`, `NewCustomSkill` and `SkillDetail` moved; their `of(...)` factories became public so the controllers can call them. Domain types, controller, service, entity and repository stay in the feature package.
-- **Why:** Java has no "visible to the parent package" modifier, so a full split would have made the entities, repositories, `CatalogFile` and `SkillDefinition` public, which would weaken D3 and the boundaries D6 checks. The API records are already public, so moving them costs nothing. Trade-off: a feature folder still mixes controller, service and persistence files.
-- **Agent's role:** pointed out what a full split would expose; I chose this middle ground.
+- **Context:** more endpoints and maybe a UI are coming, and judges need to see and try the API without reading code. Profiles grow with use; the skill catalog is about 100 entries in memory.
+- **Options considered:** no version prefix, a version header or `/api/v1`; page every list or only what grows; README only, a hand-written `openapi.yaml`, or springdoc generating it from the controllers.
+- **Choice:** every endpoint under `/api/v1`. `GET /api/v1/profiles` takes `page`, `size` (at most 100) and `sort`, and answers with Spring Data's `PagedModel`; an unknown `sort` property is a 400 problem detail; skill search stays a plain list (D7). springdoc-openapi 3.2 (the Boot 4 line) serves Swagger UI at `/swagger-ui.html` and JSON at `/v3/api-docs`, with no annotations on controllers or records (D8).
+- **Why:** a path prefix is the easiest to call from curl or a browser, and `PagedModel` is Spring Data's stable page shape, so no page DTO of our own. A generated document cannot drift from the code. Trade-off: springdoc is pinned by hand outside the Spring BOM; the smoke test checks the document lists the `/api/v1` paths.
+- **Agent's role:** came from the same template; the agent kept skill search unpaged, turned bad sort properties into 400s, and checked which springdoc line supports Boot 4.2.
 - **Commits:**
 - **Looking back:**
 
