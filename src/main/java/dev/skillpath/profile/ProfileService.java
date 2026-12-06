@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,8 +25,8 @@ public class ProfileService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Profile> list() {
-		return profiles.findAll(Sort.by("id")).stream().map(ProfileEntity::toProfile).toList();
+	public Page<Profile> list(Pageable pageable) {
+		return profiles.findAll(pageable).map(ProfileEntity::toProfile);
 	}
 
 	@Transactional(readOnly = true)

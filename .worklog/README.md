@@ -115,6 +115,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D7. API under `/api/v1`; the profile list is paged, the skill list is not
+
+- **When:** day 2
+- **Area:** API
+- **Context:** gap, path and progress endpoints are still to come, and a UI may follow. Profiles grow with use; the skill catalog is about 100 entries held in memory.
+- **Options considered:** no version prefix; version in a header; `/api/v1` in the path. For lists: page everything; page only what grows.
+- **Choice:** every endpoint under `/api/v1`. `GET /api/v1/profiles` takes `page`, `size` (at most 100) and `sort` (by id unless asked), and answers with Spring Data's `PagedModel` (`content` plus `page` metadata). An unknown `sort` property is a 400 problem detail, not a 500. Skill search stays a plain list.
+- **Why:** a path prefix is the most visible and easiest to call from curl or a browser. `PagedModel` is Spring Data's stable JSON shape for pages, so no page DTO of our own. Paging the skill search would only add round trips over a small in-memory list. Trade-off: renaming paths on day 2 changes the README examples once.
+- **Agent's role:** came from the same template; the agent proposed keeping skill search unpaged and turning bad sort properties into 400s.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

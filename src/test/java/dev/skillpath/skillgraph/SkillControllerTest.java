@@ -35,7 +35,7 @@ class SkillControllerTest {
 
 	@Test
 	void listsSkillsFilteredByName() {
-		assertThat(mvc.get().uri("/api/skills?q=postgres"))
+		assertThat(mvc.get().uri("/api/v1/skills?q=postgres"))
 				.hasStatusOk()
 				.bodyJson().isLenientlyEqualTo("""
 						[{"id": 14, "name": "PostgreSQL", "origin": "CATALOG"}]
@@ -44,7 +44,7 @@ class SkillControllerTest {
 
 	@Test
 	void showsPrerequisitesAndChildren() {
-		assertThat(mvc.get().uri("/api/skills/14"))
+		assertThat(mvc.get().uri("/api/v1/skills/14"))
 				.hasStatusOk()
 				.bodyJson().isLenientlyEqualTo("""
 						{"id": 14, "name": "PostgreSQL", "prerequisites": [{"id": 92, "name": "SQL"}], "children": []}
@@ -53,7 +53,7 @@ class SkillControllerTest {
 
 	@Test
 	void unknownSkillIsAProblemDetail() {
-		assertThat(mvc.get().uri("/api/skills/404"))
+		assertThat(mvc.get().uri("/api/v1/skills/404"))
 				.hasStatus(HttpStatus.NOT_FOUND)
 				.hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
 				.bodyJson().isLenientlyEqualTo("""
@@ -68,12 +68,12 @@ class SkillControllerTest {
 		given(catalog.graph()).willReturn(SkillGraph.of(List.of(SkillDefinition.root(SQL),
 				SkillDefinition.child(POSTGRES, SQL.id()), SkillDefinition.child(custom, POSTGRES.id()))));
 
-		assertThat(mvc.post().uri("/api/skills").contentType(MediaType.APPLICATION_JSON)
+		assertThat(mvc.post().uri("/api/v1/skills").contentType(MediaType.APPLICATION_JSON)
 				.content("""
 						{"name": "PL/pgSQL", "parentId": 14}
 						"""))
 				.hasStatus(HttpStatus.CREATED)
-				.hasHeader("Location", "/api/skills/100000")
+				.hasHeader("Location", "/api/v1/skills/100000")
 				.bodyJson().isLenientlyEqualTo("""
 						{"id": 100000, "origin": "CUSTOM", "prerequisites": [{"name": "SQL"}, {"name": "PostgreSQL"}]}
 						""");
@@ -81,7 +81,7 @@ class SkillControllerTest {
 
 	@Test
 	void blankNameIsRejectedBeforeReachingTheCatalog() {
-		assertThat(mvc.post().uri("/api/skills").contentType(MediaType.APPLICATION_JSON)
+		assertThat(mvc.post().uri("/api/v1/skills").contentType(MediaType.APPLICATION_JSON)
 				.content("""
 						{"name": "  "}
 						"""))

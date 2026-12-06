@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/skills")
+@RequestMapping("/api/v1/skills")
 public class SkillController {
 
 	private final SkillCatalog catalog;
@@ -38,7 +38,7 @@ public class SkillController {
 	@PostMapping
 	public ResponseEntity<SkillDetail> addCustom(@Valid @RequestBody NewCustomSkill request) {
 		var skill = catalog.addCustomSkill(request);
-		return ResponseEntity.created(URI.create("/api/skills/" + skill.id()))
+		return ResponseEntity.created(URI.create("/api/v1/skills/" + skill.id()))
 				.body(SkillDetail.of(catalog.graph(), skill));
 	}
 }

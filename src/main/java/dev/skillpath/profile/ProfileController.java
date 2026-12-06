@@ -3,7 +3,9 @@ package dev.skillpath.profile;
 import dev.skillpath.skillgraph.SkillCatalog;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/profiles")
+@RequestMapping("/api/v1/profiles")
 public class ProfileController {
 
 	private final ProfileService profiles;
@@ -26,9 +28,10 @@ public class ProfileController {
 		this.catalog = catalog;
 	}
 
+	/** One page of profiles, by id unless the client asks for another sort. */
 	@GetMapping
-	public List<ProfileSummary> list() {
-		return profiles.list().stream().map(ProfileSummary::of).toList();
+	public PagedModel<ProfileSummary> list(@PageableDefault(sort = "id") Pageable pageable) {
+		return new PagedModel<>(profiles.list(pageable).map(ProfileSummary::of));
 	}
 
 	@GetMapping("/{id}")
@@ -39,7 +42,7 @@ public class ProfileController {
 	@PostMapping
 	public ResponseEntity<ProfileResponse> create(@Valid @RequestBody ProfileRequest request) {
 		var profile = profiles.create(request);
-		return ResponseEntity.created(URI.create("/api/profiles/" + profile.id())).body(view(profile));
+		return ResponseEntity.created(URI.create("/api/v1/profiles/" + profile.id())).body(view(profile));
 	}
 
 	@PutMapping("/{id}")

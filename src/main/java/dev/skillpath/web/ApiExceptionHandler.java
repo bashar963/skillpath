@@ -3,13 +3,16 @@ package dev.skillpath.web;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -39,6 +42,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 				.collect(Collectors.joining("; ")));
 		body.setProperty("errors", problems);
 		return handleExceptionInternal(ex, body, headers, status, request);
+	}
+
+	/** A {@code sort} parameter that names no property of what is listed is the client's mistake. */
+	@ExceptionHandler
+	ProblemDetail handleUnknownSortProperty(PropertyReferenceException ex) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+				"Cannot sort by '%s'".formatted(ex.getPropertyName()));
 	}
 
 	@Override

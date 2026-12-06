@@ -33,25 +33,25 @@ Health check: `curl http://localhost:8080/actuator/health`
 
 | Method and path | What it does |
 |---|---|
-| `GET /api/skills?q=react` | Skills sorted by name, optionally filtered by part of the name |
-| `GET /api/skills/{id}` | One skill with its prerequisites (root first) and children |
-| `POST /api/skills` `{"name": "PL/pgSQL", "parentId": 14}` | Adds a custom skill (`parentId` optional) |
-| `GET /api/profiles` | All profiles |
-| `POST /api/profiles` | Creates a profile (example below) |
-| `GET /api/profiles/{id}`, `PUT /api/profiles/{id}` | Reads or replaces a profile |
-| `PUT /api/profiles/{id}/skills/{skillId}` `{"level": "BEGINNER", "years": 1}` | Adds a skill or changes its level |
-| `DELETE /api/profiles/{id}/skills/{skillId}` | Removes a skill |
-| `PUT /api/profiles/{id}/goal` `{"type": "role", "title": "Backend developer"}` | Changes the goal |
+| `GET /api/v1/skills?q=react` | Skills sorted by name, optionally filtered by part of the name |
+| `GET /api/v1/skills/{id}` | One skill with its prerequisites (root first) and children |
+| `POST /api/v1/skills` `{"name": "PL/pgSQL", "parentId": 14}` | Adds a custom skill (`parentId` optional) |
+| `GET /api/v1/profiles?page=0&size=20&sort=name` | One page of profiles (default sort by id; `size` at most 100) |
+| `POST /api/v1/profiles` | Creates a profile (example below) |
+| `GET /api/v1/profiles/{id}`, `PUT /api/v1/profiles/{id}` | Reads or replaces a profile |
+| `PUT /api/v1/profiles/{id}/skills/{skillId}` `{"level": "BEGINNER", "years": 1}` | Adds a skill or changes its level |
+| `DELETE /api/v1/profiles/{id}/skills/{skillId}` | Removes a skill |
+| `PUT /api/v1/profiles/{id}/goal` `{"type": "role", "title": "Backend developer"}` | Changes the goal |
 
 Errors are RFC 9457 problem details (`application/problem+json`). Validation errors list every invalid field
 under `errors`.
 
-Create a profile (skill ids come from `GET /api/skills`; levels are `BEGINNER`, `INTERMEDIATE`,
+Create a profile (skill ids come from `GET /api/v1/skills`; levels are `BEGINNER`, `INTERMEDIATE`,
 `ADVANCED`, `EXPERT`; the goal `type` is `role` with a `title`, `project` with a `description`, or
 `stack` with a `skillId`):
 
 ```bash
-curl -X POST localhost:8080/api/profiles -H "Content-Type: application/json" -d '{
+curl -X POST localhost:8080/api/v1/profiles -H "Content-Type: application/json" -d '{
   "name": "Sam", "yearsOfExperience": 6,
   "skills": [{"skillId": 124, "level": "EXPERT", "years": 6},
              {"skillId": 110, "level": "ADVANCED", "years": 5}],

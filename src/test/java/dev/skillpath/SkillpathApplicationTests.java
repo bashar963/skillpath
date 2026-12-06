@@ -1,9 +1,11 @@
 package dev.skillpath;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.skillpath.profile.Goal;
 import dev.skillpath.profile.Proficiency;
+import dev.skillpath.profile.Profile;
 import dev.skillpath.profile.ProfileRequest;
 import dev.skillpath.profile.ProfileService;
 import dev.skillpath.profile.ProfileSkill;
@@ -15,6 +17,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.core.PropertyReferenceException;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:skillpath-test;DB_CLOSE_DELAY=-1")
 class SkillpathApplicationTests {
@@ -49,5 +54,14 @@ class SkillpathApplicationTests {
 		assertThat(stored.skills()).containsExactlyInAnyOrder(
 				new ProfileSkill(124, Proficiency.EXPERT, 6), new ProfileSkill(92, Proficiency.BEGINNER, 1));
 		assertThat(stored.goal()).isEqualTo(new Goal.Role("Backend developer"));
+		assertThat(profiles.list(PageRequest.of(0, 10, Sort.by("name"))).getContent())
+				.extracting(Profile::id).contains(stored.id());
+	}
+
+	/** The web layer turns this exception into a 400, so the repository must not wrap it. */
+	@Test
+	void sortingByAnUnknownPropertyFailsWithAPropertyReference() {
+		assertThatThrownBy(() -> profiles.list(PageRequest.of(0, 10, Sort.by("vibes"))))
+				.isInstanceOf(PropertyReferenceException.class);
 	}
 }

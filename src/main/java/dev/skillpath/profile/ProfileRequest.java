@@ -8,7 +8,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-/** Body of {@code POST /api/profiles} and {@code PUT /api/profiles/{id}}. */
+/** Body of {@code POST /api/v1/profiles} and {@code PUT /api/v1/profiles/{id}}. */
 public record ProfileRequest(
 		@NotBlank @Size(max = 100) String name,
 		@PositiveOrZero @Max(60) int yearsOfExperience,
