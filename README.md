@@ -11,6 +11,7 @@ a project, or a new stack.
 
 | Capability | Status |
 |---|---|
+| Skill graph: catalog from `skills.json`, prerequisites, custom skills | done |
 | Skill profile: skills, levels, experience, goal | planned |
 | Gap analysis from the skill graph (`skills.json`), with skills added or removed | planned |
 | Learning path to the missing skills | planned |
@@ -27,6 +28,16 @@ Requirements: JDK 25. Gradle is not needed; the wrapper downloads it.
 ```
 
 Health check: `curl http://localhost:8080/actuator/health`
+
+## API
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/skills?q=react` | Skills sorted by name, optionally filtered by part of the name |
+| `GET /api/skills/{id}` | One skill with its prerequisites (root first) and children |
+| `POST /api/skills` `{"name": "PL/pgSQL", "parentId": 14}` | Adds a custom skill (`parentId` optional) |
+
+Errors are RFC 9457 problem details (`application/problem+json`).
 
 Data is stored in `./data/` (H2 file database, git-ignored). Delete that folder to start fresh.
 

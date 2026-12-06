@@ -79,6 +79,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D4. Skill graph: parents are prerequisites, held as an immutable in-memory graph, custom skills in the database
+
+- **When:** day 1
+- **Area:** domain model, data
+- **Context:** `skills.json` is a flat list of 100 skills where each has at most one `parent_id`. Gap analysis and learning paths need an order to learn things in, and the brief says skills can be added beyond the catalog.
+- **Options considered:** read `parent_id` as a category only; read it as a prerequisite; store the catalog in database tables; keep it in memory.
+- **Choice:** a parent is a prerequisite (SQL before PostgreSQL, JavaScript before React.js). The catalog loads at startup into an immutable `SkillGraph`, checked for unique ids and names, known parents and no cycles. Custom skills go in a `custom_skill` table (ids from 100000) and are merged into the graph; adding one swaps in a new graph snapshot.
+- **Why:** the catalog is read-only and small, so an immutable graph is simpler, faster and thread-safe without locks, and only user data goes in the database. Lookup by name ignores case, so LLM output can later be checked against the graph. Trade-off: the tree gives one prerequisite per skill; some real skills have several (Next.js needs React.js and TypeScript in practice).
+- **Agent's role:** the agent read the file, saw it is a tree, proposed the prerequisite reading and the snapshot design; I agreed.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
