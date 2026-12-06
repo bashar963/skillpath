@@ -15,7 +15,7 @@ a project, or a new stack.
 | Skill profile: skills, levels, experience, goal | done |
 | Gap analysis from the skill graph (`skills.json`), with skills added or removed | done |
 | Learning path to the missing skills | done |
-| Progress check: done, next, and what changes when the path changes | planned |
+| Progress check: done, next, and what changes when the path changes | done |
 | Agent feature with a deterministic fallback when the LLM call fails | planned |
 
 ## Run it locally
@@ -54,6 +54,10 @@ start without the URL, and turns the H2 console and Swagger UI off:
 | `DELETE /api/v1/profiles/{id}/gap/skills/{skillId}` | Removes a skill from the gap |
 | `DELETE /api/v1/profiles/{id}/gap/adjustments` | Forgets all additions and removals |
 | `GET /api/v1/profiles/{id}/path?hoursPerWeek=10` | Ordered steps to close the gap, with hours and weeks (`hoursPerWeek` 1 to 60) |
+| `PUT /api/v1/profiles/{id}/progress/plan?hoursPerWeek=10` | Follows the current path from now on; later changes are measured against it |
+| `GET /api/v1/profiles/{id}/progress` | Steps done, the next step, the rest, and how the path changed since it was accepted |
+| `PUT /api/v1/profiles/{id}/progress/steps/{skillId}` | Marks a step done (starts a plan if there is none) |
+| `DELETE /api/v1/profiles/{id}/progress/steps/{skillId}` | Takes back a step marked done |
 
 Errors are RFC 9457 problem details (`application/problem+json`). Validation errors list every invalid field
 under `errors`.
@@ -92,9 +96,19 @@ each comes right after the missing skills it builds on, so one chain (Java, then
 finished before the next starts. A new skill is 40 hours, or 24 if it builds on another; taking a
 beginner skill to intermediate is half that. Steps are scheduled week by week at `hoursPerWeek`.
 
+## How progress is tracked
+
+Accepting the path keeps a copy of it. Marking a step done records it and rates the skill
+intermediate in the profile, so the gap and the path drop it by themselves; undoing the step puts
+the old rating back. Progress compares the path now with the accepted copy and lists each change
+with a sentence: a step **added** (and why), a step **dropped** (the profile now covers it, it was
+removed from the gap, or the goal no longer needs it), and the total **resized**. Change the goal
+and the next progress check says what moved. Accept the path again to start measuring from there.
+Weeks count from now.
+
 ## Repository layout
 
-- `src/main/java/dev/skillpath/<feature>/`: one package per feature (`skillgraph`, `profile`). Domain
+- `src/main/java/dev/skillpath/<feature>/`: one package per feature (`skillgraph`, `profile`, `gap`, `path`, `progress`). Domain
   types, controller, service, entity and repository sit together so internals stay package-private;
   the records the API reads and writes are in `<feature>/dto/`.
 

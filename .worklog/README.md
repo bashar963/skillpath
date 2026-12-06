@@ -136,6 +136,18 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `LearningPath.of(gap, graph, hoursPerWeek)` is a pure function called on every request. Goal skills come in the goal's order, then added skills, each right after the missing skills it builds on. A new skill is 40 hours (24 if it builds on another), half that from beginner; steps are scheduled week by week. Each step has a one-sentence focus.
 - **Why:** a computed path can never disagree with the gap, and finishing a chain before the next one is how people learn. The fixed rule is crude but visible in the README, so nobody mistakes it for a promise. Progress will store what is done, not the path itself. Trade-off: estimates ignore related experience (Kotlin to Java); the agent feature can refine them.
 - **Agent's role:** proposed chain order and the estimate rule; I chose hours per week as the only input.
+- **Commits:** `895b8c1`
+- **Looking back:**
+
+### D13. Progress keeps the accepted plan and the done steps; a done step rates the skill intermediate
+
+- **When:** day 2
+- **Area:** domain model, data, API
+- **Context:** progress must say when a step is done, what comes next, and what happens when the path changes. The path is computed from the gap on every request (D12), so nothing stored says what it used to be.
+- **Options considered:** store only done steps; also store a copy of the path the user accepted. For a done step: a progress flag only; also raise the skill in the profile. For progress before any plan: start one silently on read; ask the user to start it.
+- **Choice:** `PUT .../progress/plan` keeps a copy of the current path (skills and hours). `PUT .../progress/steps/{skillId}` records the step and rates the skill intermediate in the profile, keeping the old rating so `DELETE` can put it back. `Progress.of(plan, path, completions)` is pure: done steps, the next step, and the changes against the plan, each a sealed `PathChange` (`Added`, `Dropped` with a reason, `Resized`) with a sentence for people. Reading progress before any plan is a 404 that says how to start; marking a step done starts one.
+- **Why:** one truth for what the user knows: the profile drives the gap, so a learned skill leaves the gap and the path by itself, and the plan copy is the only extra state needed to explain a change. A dropped step says whether the profile now covers it, the user removed it, or the goal no longer needs it. A read never writes. Trade-off: a done step means "intermediate", nothing finer, and weeks count from now, not from the plan's start.
+- **Agent's role:** proposed and built the plan copy, the change types, the profile update on a done step and putting the old rating back on undo.
 - **Commits:**
 - **Looking back:**
 

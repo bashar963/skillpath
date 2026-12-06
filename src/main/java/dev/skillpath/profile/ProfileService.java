@@ -51,9 +51,14 @@ public class ProfileService {
 
 	/** Adds the skill to the profile, or changes its level and years if it is already there. */
 	public Profile rateSkill(long id, int skillId, SkillRating rating) {
+		return putSkill(id, new ProfileSkill(skillId, rating.level(), rating.years()));
+	}
+
+	/** Adds the skill to the profile, or replaces its level and years if it is already there. */
+	public Profile putSkill(long id, ProfileSkill skill) {
 		var entity = load(id);
-		catalog.graph().require(skillId);
-		entity.putSkill(new ProfileSkill(skillId, rating.level(), rating.years()));
+		catalog.graph().require(skill.skillId());
+		entity.putSkill(skill);
 		return entity.toProfile();
 	}
 

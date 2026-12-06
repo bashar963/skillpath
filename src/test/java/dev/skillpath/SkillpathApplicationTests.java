@@ -13,6 +13,8 @@ import dev.skillpath.profile.ProfileService;
 import dev.skillpath.profile.ProfileSkill;
 import dev.skillpath.profile.dto.ProfileRequest;
 import dev.skillpath.profile.dto.SkillRating;
+import dev.skillpath.progress.PathChange;
+import dev.skillpath.progress.ProgressService;
 import dev.skillpath.skillgraph.SkillCatalog;
 import dev.skillpath.skillgraph.SkillOrigin;
 import dev.skillpath.skillgraph.dto.NewCustomSkill;
@@ -41,6 +43,9 @@ class SkillpathApplicationTests {
 
 	@Autowired
 	private PathService paths;
+
+	@Autowired
+	private ProgressService progress;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -93,6 +98,27 @@ class SkillpathApplicationTests {
 
 		assertThat(path.steps()).extracting(step -> step.skill().name()).containsExactly("Java", "Spring Boot");
 		assertThat(path.weeks()).isEqualTo(7);
+	}
+
+	@Test
+	void progressMarksStepsDoneAndExplainsHowThePathChanged() {
+		var sam = profiles.create(new ProfileRequest("Sam", 6,
+				List.of(new ProfileSkill(124, Proficiency.EXPERT, 6)), new Goal.Stack(80)));
+		var java = catalog.graph().findByName("Java").orElseThrow();
+		var docker = catalog.graph().findByName("Docker").orElseThrow();
+
+		progress.acceptPath(sam.id(), 10);
+		var afterJava = progress.complete(sam.id(), java.id());
+		assertThat(afterJava.next()).get().extracting(step -> step.skill().name()).isEqualTo("Spring Boot");
+		assertThat(profiles.get(sam.id()).skill(java.id())).contains(new ProfileSkill(java.id(), Proficiency.INTERMEDIATE, 0));
+
+		profiles.changeGoal(sam.id(), new Goal.Stack(docker.id()));
+		assertThat(progress.progress(sam.id()).changes()).extracting(PathChange::message).startsWith(
+				"Spring Boot was dropped: your goal no longer needs it.",
+				"Docker was added as step 1 (weeks 1 to 4): your goal now needs it.");
+
+		progress.undo(sam.id(), java.id());
+		assertThat(profiles.get(sam.id()).skill(java.id())).isEmpty();
 	}
 
 	@Test
