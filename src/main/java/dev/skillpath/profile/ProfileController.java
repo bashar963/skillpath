@@ -1,5 +1,9 @@
 package dev.skillpath.profile;
 
+import dev.skillpath.profile.dto.ProfileRequest;
+import dev.skillpath.profile.dto.ProfileResponse;
+import dev.skillpath.profile.dto.ProfileSummary;
+import dev.skillpath.profile.dto.SkillRating;
 import dev.skillpath.skillgraph.SkillCatalog;
 import jakarta.validation.Valid;
 import java.net.URI;

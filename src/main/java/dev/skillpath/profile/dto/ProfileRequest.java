@@ -1,4 +1,7 @@
-package dev.skillpath.profile;
+package dev.skillpath.profile.dto;
+
+import dev.skillpath.profile.Goal;
+import dev.skillpath.profile.ProfileSkill;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;

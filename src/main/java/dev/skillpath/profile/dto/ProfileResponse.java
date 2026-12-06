@@ -1,5 +1,8 @@
-package dev.skillpath.profile;
+package dev.skillpath.profile.dto;
 
+import dev.skillpath.profile.Goal;
+import dev.skillpath.profile.Proficiency;
+import dev.skillpath.profile.Profile;
 import dev.skillpath.skillgraph.SkillGraph;
 import java.util.Comparator;
 import java.util.List;
@@ -14,7 +17,7 @@ public record ProfileResponse(long id, String name, int yearsOfExperience, List<
 		skills = List.copyOf(skills);
 	}
 
-	static ProfileResponse of(Profile profile, SkillGraph graph) {
+	public static ProfileResponse of(Profile profile, SkillGraph graph) {
 		var skills = profile.skills().stream()
 				.map(s -> new RatedSkill(s.skillId(), graph.require(s.skillId()).name(), s.level(), s.years()))
 				.sorted(Comparator.comparing(RatedSkill::name, String.CASE_INSENSITIVE_ORDER))

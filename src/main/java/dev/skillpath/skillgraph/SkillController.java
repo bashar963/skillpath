@@ -1,5 +1,7 @@
 package dev.skillpath.skillgraph;
 
+import dev.skillpath.skillgraph.dto.NewCustomSkill;
+import dev.skillpath.skillgraph.dto.SkillDetail;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;

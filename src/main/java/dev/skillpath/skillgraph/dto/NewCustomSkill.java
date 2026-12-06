@@ -1,4 +1,4 @@
-package dev.skillpath.skillgraph;
+package dev.skillpath.skillgraph.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

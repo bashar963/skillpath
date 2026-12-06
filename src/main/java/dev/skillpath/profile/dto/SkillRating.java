@@ -1,5 +1,6 @@
-package dev.skillpath.profile;
+package dev.skillpath.profile.dto;
 
+import dev.skillpath.profile.Proficiency;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;

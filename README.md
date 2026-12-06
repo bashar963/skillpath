@@ -70,6 +70,10 @@ Data is stored in `./data/` (H2 file database, git-ignored). Delete that folder 
 
 ## Repository layout
 
+- `src/main/java/dev/skillpath/<feature>/`: one package per feature (`skillgraph`, `profile`). Domain
+  types, controller, service, entity and repository sit together so internals stay package-private;
+  the records the API reads and writes are in `<feature>/dto/`.
+
 - `src/main/resources/skills.json`: the skill graph given by the challenge.
 - `.worklog/README.md`: decision log (D1, D2, …), linked to commits with `Decision: Dn` trailers.
 - `CLAUDE.md`: instructions for the coding agent.

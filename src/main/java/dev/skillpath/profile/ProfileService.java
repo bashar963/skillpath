@@ -1,5 +1,7 @@
 package dev.skillpath.profile;
 
+import dev.skillpath.profile.dto.ProfileRequest;
+import dev.skillpath.profile.dto.SkillRating;
 import dev.skillpath.skillgraph.SkillCatalog;
 import java.util.ArrayList;
 import java.util.List;

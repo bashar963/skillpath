@@ -151,6 +151,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D10. API records in a `dto` subpackage; everything else stays flat in the feature
+
+- **When:** day 2
+- **Area:** architecture
+- **Context:** I wanted each feature's files grouped by role (dto, repository, service, entity) so the folders are easier to scan.
+- **Options considered:** a full layer split inside each feature (`controller/`, `service/`, `repository/`, `data/`, `dto/`); keep D3's flat feature package; move only the API records into `<feature>/dto`.
+- **Choice:** only `dto/`. `ProfileRequest`, `ProfileResponse`, `ProfileSummary`, `SkillRating`, `NewCustomSkill` and `SkillDetail` moved; their `of(...)` factories became public so the controllers can call them. Domain types, controller, service, entity and repository stay in the feature package.
+- **Why:** Java has no "visible to the parent package" modifier, so a full split would have made the entities, repositories, `CatalogFile` and `SkillDefinition` public, which would weaken D3 and the boundaries D6 checks. The API records are already public, so moving them costs nothing. Trade-off: a feature folder still mixes controller, service and persistence files.
+- **Agent's role:** pointed out what a full split would expose; I chose this middle ground.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

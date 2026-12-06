@@ -1,5 +1,8 @@
-package dev.skillpath.skillgraph;
+package dev.skillpath.skillgraph.dto;
 
+import dev.skillpath.skillgraph.Skill;
+import dev.skillpath.skillgraph.SkillGraph;
+import dev.skillpath.skillgraph.SkillOrigin;
 import java.util.List;
 
 /**
@@ -15,7 +18,7 @@ public record SkillDetail(int id, String name, SkillOrigin origin, List<Skill> p
 		children = List.copyOf(children);
 	}
 
-	static SkillDetail of(SkillGraph graph, Skill skill) {
+	public static SkillDetail of(SkillGraph graph, Skill skill) {
 		return new SkillDetail(skill.id(), skill.name(), skill.origin(),
 				graph.prerequisitesOf(skill.id()), graph.childrenOf(skill.id()));
 	}
