@@ -17,11 +17,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:skillpath-test;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
 class SkillpathApplicationTests {
 
 	@Autowired
@@ -29,6 +32,19 @@ class SkillpathApplicationTests {
 
 	@Autowired
 	private ProfileService profiles;
+
+	@Autowired
+	private MockMvcTester mvc;
+
+	@Test
+	void openApiDocumentListsTheVersionedEndpoints() {
+		assertThat(mvc.get().uri("/v3/api-docs"))
+				.hasStatusOk()
+				.bodyJson()
+				.hasPathSatisfying("$.paths", paths -> assertThat(paths).asMap()
+						.containsKeys("/api/v1/skills", "/api/v1/profiles", "/api/v1/profiles/{id}/goal"));
+		assertThat(mvc.get().uri("/swagger-ui.html")).hasStatus3xxRedirection();
+	}
 
 	@Test
 	void customSkillIsStoredAndJoinsTheCatalogGraph() {

@@ -29,6 +29,8 @@ Requirements: JDK 25. Gradle is not needed; the wrapper downloads it.
 
 Health check: `curl http://localhost:8080/actuator/health`
 
+API docs: Swagger UI at http://localhost:8080/swagger-ui.html, OpenAPI JSON at `/v3/api-docs`.
+
 ## API
 
 | Method and path | What it does |
