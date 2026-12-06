@@ -2,9 +2,16 @@ package dev.skillpath;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.skillpath.profile.Goal;
+import dev.skillpath.profile.Proficiency;
+import dev.skillpath.profile.ProfileRequest;
+import dev.skillpath.profile.ProfileService;
+import dev.skillpath.profile.ProfileSkill;
+import dev.skillpath.profile.SkillRating;
 import dev.skillpath.skillgraph.NewCustomSkill;
 import dev.skillpath.skillgraph.SkillCatalog;
 import dev.skillpath.skillgraph.SkillOrigin;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +21,9 @@ class SkillpathApplicationTests {
 
 	@Autowired
 	private SkillCatalog catalog;
+
+	@Autowired
+	private ProfileService profiles;
 
 	@Test
 	void customSkillIsStoredAndJoinsTheCatalogGraph() {
@@ -25,5 +35,19 @@ class SkillpathApplicationTests {
 		assertThat(custom.origin()).isEqualTo(SkillOrigin.CUSTOM);
 		assertThat(catalog.graph().size()).isEqualTo(101);
 		assertThat(catalog.graph().prerequisitesOf(custom.id())).containsExactly(sql);
+	}
+
+	@Test
+	void profileIsStoredAndUpdated() {
+		var created = profiles.create(new ProfileRequest("Sam", 6,
+				List.of(new ProfileSkill(124, Proficiency.EXPERT, 6)), new Goal.Stack(80)));
+
+		profiles.rateSkill(created.id(), 92, new SkillRating(Proficiency.BEGINNER, 1));
+		profiles.changeGoal(created.id(), new Goal.Role("Backend developer"));
+
+		var stored = profiles.get(created.id());
+		assertThat(stored.skills()).containsExactlyInAnyOrder(
+				new ProfileSkill(124, Proficiency.EXPERT, 6), new ProfileSkill(92, Proficiency.BEGINNER, 1));
+		assertThat(stored.goal()).isEqualTo(new Goal.Role("Backend developer"));
 	}
 }

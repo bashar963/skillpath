@@ -53,6 +53,11 @@ public final class SkillGraph {
 		return new SkillGraph(definitions);
 	}
 
+	/** For building small graphs by hand, mainly in tests of other features. */
+	public static Builder builder() {
+		return new Builder();
+	}
+
 	/** Returns a new graph with {@code definition} added; this graph is left unchanged. */
 	SkillGraph with(SkillDefinition definition) {
 		return new SkillGraph(Stream.concat(definitions.values().stream(), Stream.of(definition)).toList());
@@ -140,5 +145,28 @@ public final class SkillGraph {
 
 	private static String normalize(String name) {
 		return name.strip().toLowerCase(Locale.ROOT);
+	}
+
+	public static final class Builder {
+
+		private final List<SkillDefinition> definitions = new ArrayList<>();
+
+		private Builder() {
+		}
+
+		public Builder root(Skill skill) {
+			definitions.add(SkillDefinition.root(skill));
+			return this;
+		}
+
+		public Builder child(Skill skill, int parentId) {
+			definitions.add(SkillDefinition.child(skill, parentId));
+			return this;
+		}
+
+		/** Checks the graph like {@link SkillGraph#of}; throws {@link IllegalArgumentException} if invalid. */
+		public SkillGraph build() {
+			return new SkillGraph(definitions);
+		}
 	}
 }

@@ -91,6 +91,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D5. Profile goal as a sealed interface; turning a goal into target skills belongs to gap analysis
+
+- **When:** day 1
+- **Area:** domain model, API
+- **Context:** a profile stores skills, levels, experience and a goal, and the brief names three kinds of goal: a role, a project or a new stack. Each kind needs different work to become a list of target skills.
+- **Options considered:** one free-text goal field; a goal that stores its target skill ids directly; a sealed `Goal` with `Role(title)`, `Project(description)` and `Stack(skillId)`.
+- **Choice:** the sealed `Goal`, sent as JSON with a `type` field (`role`, `project`, `stack`), stored as a type column plus one column per variant and rebuilt with an exhaustive `switch`. The profile keeps the goal as the user said it; gap analysis turns it into skills. Each skill has a level (`BEGINNER` to `EXPERT`) and years; the profile also has total years of experience. Skill ids are checked against the graph and all problems are returned together as one 422. No login: sample users are invented and the service runs locally.
+- **Why:** the compiler forces every feature that reads a goal to handle all three kinds. Keeping the user's own words (not resolved skill ids) means a better resolver later, such as the LLM, improves old profiles too. Trade-off: a role or project goal does nothing until gap analysis can resolve it.
+- **Agent's role:** the agent proposed the sealed goal and the split between storing and resolving; I agreed.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

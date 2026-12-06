@@ -1,4 +1,4 @@
-package dev.skillpath;
+package dev.skillpath.web;
 
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;

@@ -12,7 +12,7 @@ a project, or a new stack.
 | Capability | Status |
 |---|---|
 | Skill graph: catalog from `skills.json`, prerequisites, custom skills | done |
-| Skill profile: skills, levels, experience, goal | planned |
+| Skill profile: skills, levels, experience, goal | done |
 | Gap analysis from the skill graph (`skills.json`), with skills added or removed | planned |
 | Learning path to the missing skills | planned |
 | Progress check: done, next, and what changes when the path changes | planned |
@@ -36,8 +36,28 @@ Health check: `curl http://localhost:8080/actuator/health`
 | `GET /api/skills?q=react` | Skills sorted by name, optionally filtered by part of the name |
 | `GET /api/skills/{id}` | One skill with its prerequisites (root first) and children |
 | `POST /api/skills` `{"name": "PL/pgSQL", "parentId": 14}` | Adds a custom skill (`parentId` optional) |
+| `GET /api/profiles` | All profiles |
+| `POST /api/profiles` | Creates a profile (example below) |
+| `GET /api/profiles/{id}`, `PUT /api/profiles/{id}` | Reads or replaces a profile |
+| `PUT /api/profiles/{id}/skills/{skillId}` `{"level": "BEGINNER", "years": 1}` | Adds a skill or changes its level |
+| `DELETE /api/profiles/{id}/skills/{skillId}` | Removes a skill |
+| `PUT /api/profiles/{id}/goal` `{"type": "role", "title": "Backend developer"}` | Changes the goal |
 
-Errors are RFC 9457 problem details (`application/problem+json`).
+Errors are RFC 9457 problem details (`application/problem+json`). Validation errors list every invalid field
+under `errors`.
+
+Create a profile (skill ids come from `GET /api/skills`; levels are `BEGINNER`, `INTERMEDIATE`,
+`ADVANCED`, `EXPERT`; the goal `type` is `role` with a `title`, `project` with a `description`, or
+`stack` with a `skillId`):
+
+```bash
+curl -X POST localhost:8080/api/profiles -H "Content-Type: application/json" -d '{
+  "name": "Sam", "yearsOfExperience": 6,
+  "skills": [{"skillId": 124, "level": "EXPERT", "years": 6},
+             {"skillId": 110, "level": "ADVANCED", "years": 5}],
+  "goal": {"type": "stack", "skillId": 80}
+}'
+```
 
 Data is stored in `./data/` (H2 file database, git-ignored). Delete that folder to start fresh.
 
