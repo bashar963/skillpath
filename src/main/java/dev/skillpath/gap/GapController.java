@@ -37,6 +37,15 @@ public class GapController {
 	}
 
 	/** Drops all additions and removals. */
+	/**
+	 * Forgets how Claude read the goal and asks again. Useful after a fallback, or to see a fresh
+	 * reading; the deterministic rules answer if Claude still cannot.
+	 */
+	@DeleteMapping("/interpretation")
+	public GapResponse reinterpretGoal(@PathVariable long profileId) {
+		return GapResponse.of(profileId, gaps.reinterpretGoal(profileId));
+	}
+
 	@DeleteMapping("/adjustments")
 	public GapResponse resetAdjustments(@PathVariable long profileId) {
 		return GapResponse.of(profileId, gaps.resetAdjustments(profileId));

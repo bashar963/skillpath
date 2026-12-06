@@ -112,7 +112,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** every endpoint under `/api/v1`. `GET /api/v1/profiles` takes `page`, `size` (1 to 100) and `sort` (`id`, `name` or `yearsOfExperience`, optionally `,asc` or `,desc`), checked in the controller so any other value is a 400 problem detail that says what is allowed (Spring Data alone silently replaced bad paging values and failed with a 500 on the sort Swagger UI sends by default), and answers with Spring Data's `PagedModel`; skill search stays a plain list. springdoc-openapi 3.2 (the Boot 4 line) serves Swagger UI at `/swagger-ui.html` and JSON at `/v3/api-docs`, with no annotations on controllers or records.
 - **Why:** a path prefix is the easiest to call from curl or a browser, and `PagedModel` is Spring Data's stable page shape, so no page DTO of our own. A generated document cannot drift from the code. Trade-off: springdoc is pinned by hand outside the Spring BOM; the smoke test checks the document lists the `/api/v1` paths.
 - **Agent's role:** came from the same template; the agent kept skill search unpaged, turned bad sort properties into 400s, and checked which springdoc line supports Boot 4.2.
-- **Commits:** `7467d2b`, `d7f8128`
+- **Commits:** `7467d2b`, `d7f8128`, `88ba4d2`
 - **Looking back:**
 
 ### D11. Gap analysis: goals become target skills through role templates and skill-name matching; user changes are stored apart from the goal
@@ -148,6 +148,18 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `PUT .../progress/plan` keeps a copy of the current path (skills and hours). `PUT .../progress/steps/{skillId}` records the step and rates the skill intermediate in the profile, keeping the old rating so `DELETE` can put it back. `Progress.of(plan, path, completions)` is pure: done steps, the next step, and the changes against the plan, each a sealed `PathChange` (`Added`, `Dropped` with a reason, `Resized`) with a sentence for people. Reading progress before any plan is a 404 that says how to start; marking a step done starts one.
 - **Why:** one truth for what the user knows: the profile drives the gap, so a learned skill leaves the gap and the path by itself, and the plan copy is the only extra state needed to explain a change. A dropped step says whether the profile now covers it, the user removed it, or the goal no longer needs it. A read never writes. Trade-off: a done step means "intermediate", nothing finer, and weeks count from now, not from the plan's start.
 - **Agent's role:** proposed and built the plan copy, the change types, the profile update on a done step and putting the old rating back on undo.
+- **Commits:** `a09fd2e`
+- **Looking back:**
+
+### D14. Agent feature: Claude through the official Java SDK reads the goal and coaches the path, with the rules as fallback
+
+- **When:** day 2
+- **Area:** LLM, architecture, API
+- **Context:** the agent feature must show what an LLM adds, and judges score how it behaves when the call fails. The rules in D11 and D12 take goal words literally and give everyone the same 40 hours for Java, Kotlin developer or not.
+- **Options considered:** Spring AI's Anthropic starter; Anthropic's official Java SDK. Where Claude helps: reading the goal; coaching each step; both. Calls: on every request; stored answers.
+- **Choice:** the official SDK (`anthropic-java`) behind one `LanguageModel` interface in an `agent` module; it never throws, and every failure comes back as one of the `LlmFailure` values (timeout, credentials, rate limit, refusal, malformed answer, ...). Claude answers in a record-shaped JSON schema (structured output). `GoalInterpreter` lets Claude pick target skills by catalog id, each with a reason; `PathCoach` gives each step a focus for this learner and hours within a quarter to one and a half times the rule's. Unknown ids and out-of-range hours are dropped, and whatever Claude cannot answer falls back to D11/D12. Answers are stored per goal and per profile step. Timeout 25 s, no retries, and a 60 s pause after a service failure. `TargetSource.LLM` and `advisedBy` say which source answered; the explanation says why Claude was not used.
+- **Why:** the official SDK knows the current models' rules (no `temperature`, thinking always on) and turns a record into the output schema, where Spring AI may lag. Keeping prompts in the feature modules and the client in `agent` keeps module dependencies one-way. Stored answers make the gap and path stable, so progress does not report changes that are only LLM noise, and a repeat request costs nothing. Trade-off: the first request for a new goal waits for Claude, up to the timeout.
+- **Agent's role:** proposed the SDK over Spring AI, the stored answers, the bounds on hours and the backoff; I chose the SDK and to build both the goal reader and the coach.
 - **Commits:**
 - **Looking back:**
 

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -20,9 +21,12 @@ import java.util.stream.Collectors;
  *
  * <p>Estimates are deliberately simple and visible: {@value #NEW_ROOT_HOURS} hours for a new
  * skill with no prerequisite, {@value #NEW_CHILD_HOURS} for one that builds on another, and half
- * of that to take a beginner skill to intermediate.
+ * of that to take a beginner skill to intermediate. Claude can then replace a step's focus and
+ * hours for the learner ({@link #advised}); the order and the steps never come from Claude.
+ *
+ * @param coaching who advised the focus and hours, and a sentence on it
  */
-public record LearningPath(Gap gap, int hoursPerWeek, List<Step> steps) {
+public record LearningPath(Gap gap, int hoursPerWeek, List<Step> steps, Coaching coaching) {
 
 	static final int NEW_ROOT_HOURS = 40;
 	static final int NEW_CHILD_HOURS = 24;
@@ -57,19 +61,38 @@ public record LearningPath(Gap gap, int hoursPerWeek, List<Step> steps) {
 				});
 
 		var steps = new ArrayList<Step>();
-		var hoursBefore = 0;
 		for (var missing : ordered.values()) {
 			var skill = missing.skill();
 			var buildsOn = graph.prerequisitesOf(skill.id()).stream()
 					.filter(p -> ordered.containsKey(p.id()))
 					.toList();
 			var hours = hours(missing, graph);
-			steps.add(new Step(steps.size() + 1, skill, missing.kind(), missing.reason(), buildsOn, hours,
-					hoursBefore / hoursPerWeek + 1, Math.ceilDiv(hoursBefore + hours, hoursPerWeek),
-					focus(missing, graph)));
-			hoursBefore += hours;
+			steps.add(new Step(steps.size() + 1, skill, missing.kind(), missing.reason(), buildsOn, hours, hours, 0, 0,
+					focus(missing, graph), AdviceSource.RULES));
 		}
-		return new LearningPath(gap, hoursPerWeek, steps);
+		return new LearningPath(gap, hoursPerWeek, scheduled(steps, hoursPerWeek), Coaching.RULES);
+	}
+
+	/**
+	 * The same path with Claude's advice for the steps it covers, by skill id, and the weeks set
+	 * again from the new hours. Order and steps do not change: only the graph decides those.
+	 */
+	LearningPath advised(Map<Integer, Advice> advice, Coaching coaching) {
+		var advised = steps.stream()
+				.map(step -> advice.containsKey(step.skill().id()) ? step.advised(advice.get(step.skill().id())) : step)
+				.toList();
+		return new LearningPath(gap, hoursPerWeek, scheduled(advised, hoursPerWeek), coaching);
+	}
+
+	private static List<Step> scheduled(List<Step> steps, int hoursPerWeek) {
+		var scheduled = new ArrayList<Step>();
+		var hoursBefore = 0;
+		for (var step : steps) {
+			scheduled.add(step.scheduled(hoursBefore / hoursPerWeek + 1,
+					Math.ceilDiv(hoursBefore + step.hours(), hoursPerWeek)));
+			hoursBefore += step.hours();
+		}
+		return scheduled;
 	}
 
 	/** Goal skills in the goal's own order, then added skills, then lone prerequisites by name. */

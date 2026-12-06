@@ -20,11 +20,15 @@ import java.util.List;
 public record GapResponse(long profileId, Goal goal, Targets targets, List<MissingSkill> missing,
 		List<CoveredSkill> covered, List<SkillRef> removed) {
 
-	public record Targets(TargetSource source, String explanation, List<SkillRef> skills) {
+	public record Targets(TargetSource source, String explanation, List<TargetRef> skills) {
 
 		public Targets {
 			skills = List.copyOf(skills);
 		}
+	}
+
+	/** A target skill and why the goal needs it. */
+	public record TargetRef(int id, String name, String reason) {
 	}
 
 	public record SkillRef(int id, String name) {
@@ -49,7 +53,8 @@ public record GapResponse(long profileId, Goal goal, Targets targets, List<Missi
 	public static GapResponse of(long profileId, Gap gap) {
 		var targets = gap.targets();
 		return new GapResponse(profileId, gap.goal(),
-				new Targets(targets.source(), targets.explanation(), targets.skills().stream().map(SkillRef::of).toList()),
+				new Targets(targets.source(), targets.explanation(), targets.skills().stream()
+						.map(s -> new TargetRef(s.id(), s.name(), targets.reasonFor(s))).toList()),
 				gap.missing().stream()
 						.map(m -> new MissingSkill(m.skill().id(), m.skill().name(), m.kind(), m.reason()))
 						.toList(),

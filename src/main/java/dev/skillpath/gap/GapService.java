@@ -9,8 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Gap analysis for a profile: resolves its goal into target skills, applies the user's own
- * additions and removals, and compares the result with the profile's skills.
+ * Gap analysis for a profile: resolves its goal into target skills (with Claude where it can,
+ * see {@link GoalInterpreter}), applies the user's own additions and removals, and compares
+ * the result with the profile's skills.
  */
 @Service
 @Transactional
@@ -18,14 +19,14 @@ public class GapService {
 
 	private final ProfileService profiles;
 	private final SkillCatalog catalog;
-	private final GoalResolver resolver;
+	private final GoalInterpreter interpreter;
 	private final GapAdjustmentRepository adjustments;
 
-	public GapService(ProfileService profiles, SkillCatalog catalog, GoalResolver resolver,
+	public GapService(ProfileService profiles, SkillCatalog catalog, GoalInterpreter interpreter,
 			GapAdjustmentRepository adjustments) {
 		this.profiles = profiles;
 		this.catalog = catalog;
-		this.resolver = resolver;
+		this.interpreter = interpreter;
 		this.adjustments = adjustments;
 	}
 
@@ -33,7 +34,7 @@ public class GapService {
 	public Gap analyse(long profileId) {
 		var profile = profiles.get(profileId);
 		var graph = catalog.graph();
-		return Gap.of(profile, resolver.resolve(profile.goal(), graph), adjustmentsOf(profileId), graph);
+		return Gap.of(profile, interpreter.targetsFor(profile.goal(), graph), adjustmentsOf(profileId), graph);
 	}
 
 	/** Puts a skill (and its prerequisites) into the gap, even if the goal does not ask for it. */
@@ -44,6 +45,12 @@ public class GapService {
 	/** Takes a skill out of the gap, for example one the user does not want to learn. */
 	public Gap removeSkill(long profileId, int skillId) {
 		return adjust(profileId, skillId, Action.REMOVE);
+	}
+
+	/** Forgets Claude's reading of the profile's goal, so this analysis asks Claude again. */
+	public Gap reinterpretGoal(long profileId) {
+		interpreter.forget(profiles.get(profileId).goal());
+		return analyse(profileId);
 	}
 
 	/** Forgets every addition and removal, so the gap follows the goal alone again. */

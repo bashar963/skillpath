@@ -26,7 +26,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:skillpath-test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:skillpath-test;DB_CLOSE_DELAY=-1",
+		"skillpath.agent.enabled=false" })
 @AutoConfigureMockMvc
 class SkillpathApplicationTests {
 
