@@ -103,6 +103,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D6. Feature boundaries checked by Spring Modulith in a test
+
+- **When:** day 2
+- **Area:** architecture, tooling
+- **Context:** D3 packages by feature, but nothing stopped one feature from reaching into another's repository or entity, and more features (gap, path, progress, agent) are coming.
+- **Options considered:** rely on review; ArchUnit rules written by hand; Spring Modulith's `ApplicationModules.verify()`.
+- **Choice:** Spring Modulith (test dependency only). Each top-level package is a module; `ModularityTests` fails the build on cycles or on access to another module's internal types.
+- **Why:** one line of test enforces the boundaries the package layout only suggests, and it knows Spring's conventions, so no hand-written rules. Trade-off: one more dependency, kept to test scope.
+- **Agent's role:** suggested in a generic project template I pasted; the agent kept the parts that fit D1–D5 and dropped the rest (Lombok, MapStruct, Postgres, Spring Security).
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
