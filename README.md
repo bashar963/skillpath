@@ -140,10 +140,13 @@ stored per goal and per profile step, so a repeat request is instant and the pat
 because of LLM noise.
 
 **When Claude cannot answer**, the rules from the sections above answer instead, and the response
-says why: the gap's `explanation` and the path's `coaching.note` start with, for example, "Claude
-was not used: Claude did not answer in time (no answer within 25 s)". A user request never fails
-because of the LLM. After a timeout, network, rate-limit or credential failure, Claude is not asked
-again for 60 seconds, so an outage costs one wait, not one per request.
+says why in plain words: the gap's `explanation` and the path's `coaching.note` start with, for
+example, "Claude was not used because Claude took too long to answer (more than 25 s)." Other
+reasons: the service is not connected to Claude, its account is out of credit, Claude is busy or
+having problems, or its answer was unusable. A user request never fails because of the LLM. What
+an operator needs (the API's own message, the request id, what to fix) goes to the log only. After
+a failure of the service rather than of one question, Claude is not asked again for 60 seconds, so
+an outage costs one wait, not one per request.
 
 To use Claude, set `ANTHROPIC_API_KEY` in the environment before starting; without it the service
 works with the rules alone. To ask Claude again: `DELETE /api/v1/profiles/{id}/gap/interpretation`

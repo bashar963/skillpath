@@ -122,7 +122,7 @@ class GoalInterpreter {
 				yield fromReading(goal, reading, graph);
 			}
 			case LlmAnswer.Unavailable<GoalAnswer> unavailable -> resolver.resolve(goal, graph)
-					.explainedAfter("Claude was not used: %s, so the built-in rules chose the skills."
+					.explainedAfter("Claude was not used because %s. The built-in rules chose the skills instead."
 							.formatted(unavailable.describe()));
 		};
 	}

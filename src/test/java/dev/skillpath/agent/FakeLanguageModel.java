@@ -27,7 +27,7 @@ public final class FakeLanguageModel implements LanguageModel {
 	public <T> LlmAnswer<T> ask(LlmQuestion question, Class<T> answerType) {
 		questions.add(question);
 		if (failure != null) {
-			return new LlmAnswer.Unavailable<>(failure, failure == LlmFailure.TIMEOUT ? "no answer within 25 s" : "");
+			return new LlmAnswer.Unavailable<>(failure, failure == LlmFailure.TIMEOUT ? "more than 25 s" : "");
 		}
 		return new LlmAnswer.Answered<>(answerType.cast(value), "claude-test");
 	}

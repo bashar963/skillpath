@@ -8,9 +8,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.anthropic.client.AnthropicClient;
+import com.anthropic.core.JsonValue;
+import com.anthropic.core.http.Headers;
 import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.AnthropicIoException;
+import com.anthropic.errors.BadRequestException;
 import com.anthropic.errors.NoCredentialsException;
+import com.anthropic.errors.OverloadedException;
 import com.anthropic.models.messages.StructuredMessageCreateParams;
 import com.anthropic.services.blocking.MessageService;
 import java.net.SocketTimeoutException;
@@ -19,6 +23,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,10 +71,12 @@ class ClaudeLanguageModelTest {
 				.willThrow(new AnthropicIoException("Request timed out", new SocketTimeoutException("timeout")));
 
 		assertThat(model.ask(QUESTION, Answer.class)).isEqualTo(
-				new LlmAnswer.Unavailable<Answer>(LlmFailure.TIMEOUT, "no answer within 25 s"));
+				new LlmAnswer.Unavailable<Answer>(LlmFailure.TIMEOUT, "more than 25 s"));
 		now.set(now.get().plusSeconds(30));
 		assertThat(model.ask(QUESTION, Answer.class)).isEqualTo(
-				new LlmAnswer.Unavailable<Answer>(LlmFailure.BACKING_OFF, "Claude did not answer in time"));
+				new LlmAnswer.Unavailable<Answer>(LlmFailure.BACKING_OFF, "Claude took too long to answer"));
+		assertThat(((LlmAnswer.Unavailable<Answer>) model.ask(QUESTION, Answer.class)).describe())
+				.isEqualTo("Claude took too long to answer; Claude is tried again shortly");
 		verify(messages, times(1)).create(any(StructuredMessageCreateParams.class));
 
 		now.set(now.get().plusSeconds(31));
@@ -78,15 +85,61 @@ class ClaudeLanguageModelTest {
 	}
 
 	@Test
-	void missingCredentialsAreNamedWithoutAnyKeyInTheMessage() {
+	void missingCredentialsAreExplainedWithoutSettingsOrKeys() {
 		given(messages.create(any(StructuredMessageCreateParams.class)))
 				.willThrow(new NoCredentialsException(List.of()));
 
 		var answer = model.ask(QUESTION, Answer.class);
 
-		assertThat(answer).isEqualTo(new LlmAnswer.Unavailable<Answer>(LlmFailure.NO_CREDENTIALS, "set ANTHROPIC_API_KEY"));
+		assertThat(answer).isEqualTo(new LlmAnswer.Unavailable<Answer>(LlmFailure.NO_CREDENTIALS, ""));
 		assertThat(((LlmAnswer.Unavailable<Answer>) answer).describe())
-				.isEqualTo("Anthropic credentials are missing or invalid (set ANTHROPIC_API_KEY)");
+				.isEqualTo("this service is not connected to Claude");
+	}
+
+	@Test
+	void aLowCreditBalanceIsToldApartFromABadRequestAndPausesCalls() {
+		given(messages.create(any(StructuredMessageCreateParams.class))).willThrow(BadRequestException.builder()
+				.headers(Headers.builder().build())
+				.body(apiError("invalid_request_error",
+						"Your credit balance is too low to access the Anthropic API."))
+				.build());
+
+		var answer = model.ask(QUESTION, Answer.class);
+
+		assertThat(answer).isEqualTo(new LlmAnswer.Unavailable<Answer>(LlmFailure.OUT_OF_CREDIT, ""));
+		assertThat(((LlmAnswer.Unavailable<Answer>) answer).describe())
+				.isEqualTo("the Claude account behind this service is out of credit");
+		model.ask(QUESTION, Answer.class);
+		verify(messages, times(1)).create(any(StructuredMessageCreateParams.class));
+	}
+
+	@Test
+	void anyOtherBadRequestIsTurnedDownAndItsMessageStaysInTheLog() {
+		given(messages.create(any(StructuredMessageCreateParams.class))).willThrow(BadRequestException.builder()
+				.headers(Headers.builder().build())
+				.body(apiError("invalid_request_error", "max_tokens: too large"))
+				.build());
+
+		var answer = (LlmAnswer.Unavailable<Answer>) model.ask(QUESTION, Answer.class);
+
+		assertThat(answer.failure()).isEqualTo(LlmFailure.API_ERROR);
+		assertThat(answer.describe()).isEqualTo("Claude turned the request down").doesNotContain("max_tokens");
+	}
+
+	@Test
+	void anOverloadedServiceIsUnavailable() {
+		given(messages.create(any(StructuredMessageCreateParams.class))).willThrow(OverloadedException.builder()
+				.statusCode(529)
+				.headers(Headers.builder().build())
+				.body(apiError("overloaded_error", "Overloaded"))
+				.build());
+
+		assertThat(model.ask(QUESTION, Answer.class))
+				.isEqualTo(new LlmAnswer.Unavailable<Answer>(LlmFailure.UNAVAILABLE, ""));
+	}
+
+	private static JsonValue apiError(String type, String message) {
+		return JsonValue.from(Map.of("type", "error", "error", Map.of("type", type, "message", message)));
 	}
 
 	@Test
@@ -103,6 +156,6 @@ class ClaudeLanguageModelTest {
 	@Test
 	void turnedOffMeansNoCallAtAll() {
 		assertThat(new DisabledLanguageModel().ask(QUESTION, Answer.class)).isEqualTo(
-				new LlmAnswer.Unavailable<Answer>(LlmFailure.DISABLED, "skillpath.agent.enabled=false"));
+				new LlmAnswer.Unavailable<Answer>(LlmFailure.DISABLED, ""));
 	}
 }

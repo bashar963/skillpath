@@ -23,6 +23,13 @@ if [[ -z "${ANTHROPIC_API_KEY:-}" ]] && ! command -v ant > /dev/null; then
 	echo "Warning: no ANTHROPIC_API_KEY and no 'ant' sign-in found. Port 8080 will fall back to the rules too." >&2
 fi
 
+for port in 8080 8081; do
+	if curl -s -o /dev/null "localhost:$port"; then
+		echo "Port $port is already in use, maybe by ./gradlew bootRun. Stop it, then run this again." >&2
+		exit 1
+	fi
+done
+
 echo "Building the jar..."
 ./gradlew -q bootJar
 

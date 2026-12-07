@@ -74,7 +74,7 @@ class PathCoachTest {
 
 		assertThat(coached.steps()).isEqualTo(PATH.steps());
 		assertThat(coached.coaching()).isEqualTo(new Coaching(AdviceSource.RULES, "Focus and hours come from the fixed rule. "
-				+ "Claude was not used: Claude did not answer in time (no answer within 25 s)."));
+				+ "Claude was not used because Claude took too long to answer (more than 25 s)."));
 	}
 
 	@Test

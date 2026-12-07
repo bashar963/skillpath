@@ -5,6 +5,6 @@ class DisabledLanguageModel implements LanguageModel {
 
 	@Override
 	public <T> LlmAnswer<T> ask(LlmQuestion question, Class<T> answerType) {
-		return new LlmAnswer.Unavailable<>(LlmFailure.DISABLED, "skillpath.agent.enabled=false");
+		return new LlmAnswer.Unavailable<>(LlmFailure.DISABLED, "");
 	}
 }

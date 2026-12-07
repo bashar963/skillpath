@@ -7,11 +7,18 @@ public sealed interface LlmAnswer<T> {
 	record Answered<T>(T value, String model) implements LlmAnswer<T> {
 	}
 
-	/** No usable answer; {@code detail} is safe to show to users. */
+	/**
+	 * No usable answer. {@code detail} adds to the failure's description for the same readers,
+	 * such as "more than 25 s"; it never holds keys, settings or the API's own error text. While
+	 * calls pause after a failure, {@code detail} is that failure's description.
+	 */
 	record Unavailable<T>(LlmFailure failure, String detail) implements LlmAnswer<T> {
 
-		/** One sentence for people, for example "Claude did not answer within 25 seconds". */
+		/** The reason for people, to follow "Claude was not used because". */
 		public String describe() {
+			if (failure == LlmFailure.BACKING_OFF) {
+				return detail + "; Claude is tried again shortly";
+			}
 			return failure.description() + (detail.isBlank() ? "" : " (" + detail + ")");
 		}
 	}

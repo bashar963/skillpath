@@ -144,7 +144,7 @@ class PathCoach {
 		if (advised == steps) {
 			return new Coaching(AdviceSource.LLM, "Claude advised every step for this profile.");
 		}
-		var why = failure.isBlank() ? "Claude gave no usable advice for them" : "Claude was not used: " + failure;
+		var why = failure.isBlank() ? "Claude gave no usable advice for them" : "Claude was not used because " + failure;
 		return advised == 0
 				? new Coaching(AdviceSource.RULES, "Focus and hours come from the fixed rule. %s.".formatted(why))
 				: new Coaching(AdviceSource.LLM, "Claude advised %d of %d steps; the others use the fixed rule. %s."

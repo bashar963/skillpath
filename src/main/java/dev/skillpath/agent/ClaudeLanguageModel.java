@@ -5,8 +5,11 @@ import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
+import com.anthropic.errors.BadRequestException;
 import com.anthropic.errors.CredentialResolutionException;
 import com.anthropic.errors.NoCredentialsException;
+import com.anthropic.errors.OverloadedException;
+import com.anthropic.errors.PaymentRequiredException;
 import com.anthropic.errors.PermissionDeniedException;
 import com.anthropic.errors.RateLimitException;
 import com.anthropic.errors.UnauthorizedException;
@@ -27,9 +30,10 @@ import org.slf4j.LoggerFactory;
  * parsed into the requested record or reported as malformed. Every SDK exception is turned into
  * an {@link LlmFailure}; nothing is thrown to the caller.
  *
- * <p>After a failure that would hit every call (timeout, network, rate limit, credentials), calls
- * are skipped for {@link AgentProperties#backoff()}, so a Claude outage costs users one timeout,
- * not one per request.
+ * <p>Users get a plain reason; the API's own message, the request id and what to do about it go to
+ * the log. After a failure that would hit every call (timeout, network, rate limit, credentials,
+ * credit), calls are skipped for {@link AgentProperties#backoff()}, so a Claude outage costs users
+ * one timeout, not one per request.
  */
 class ClaudeLanguageModel implements LanguageModel, AutoCloseable {
 
@@ -101,31 +105,57 @@ class ClaudeLanguageModel implements LanguageModel, AutoCloseable {
 					.orElseGet(() -> unavailable(LlmFailure.MALFORMED, "no text in the answer"));
 		}
 		catch (NoCredentialsException | CredentialResolutionException ex) {
-			return unavailable(LlmFailure.NO_CREDENTIALS, "set ANTHROPIC_API_KEY");
-		}
-		catch (UnauthorizedException ex) {
-			return unavailable(LlmFailure.NO_CREDENTIALS, "HTTP 401: set a valid ANTHROPIC_API_KEY");
-		}
-		catch (PermissionDeniedException ex) {
-			return unavailable(LlmFailure.NO_CREDENTIALS, "HTTP 403: the key may not use " + properties.model());
-		}
-		catch (RateLimitException ex) {
-			return unavailable(LlmFailure.RATE_LIMITED, "");
+			log.warn("No Claude credentials: set ANTHROPIC_API_KEY or run `ant auth login`, then restart");
+			return unavailable(LlmFailure.NO_CREDENTIALS, "");
 		}
 		catch (AnthropicServiceException ex) {
-			return unavailable(LlmFailure.API_ERROR, "HTTP " + ex.statusCode());
+			var failure = failureOf(ex);
+			log.warn("Claude API refused the call: HTTP {} {}: {} (request {}){}", ex.statusCode(),
+					ex.type().map(Object::toString).orElse(""), ex.apiMessage().orElse("no message"),
+					ex.requestId().orElse("unknown"), hint(failure));
+			return unavailable(failure, "");
 		}
 		catch (AnthropicIoException ex) {
-			return ex.getCause() instanceof InterruptedIOException
-					? unavailable(LlmFailure.TIMEOUT, "no answer within " + readable(properties.timeout()))
-					: unavailable(LlmFailure.NETWORK, "");
+			if (ex.getCause() instanceof InterruptedIOException) {
+				return unavailable(LlmFailure.TIMEOUT, "more than " + readable(properties.timeout()));
+			}
+			log.warn("Claude could not be reached: {}", ex.getMessage());
+			return unavailable(LlmFailure.NETWORK, "");
 		}
 		catch (AnthropicInvalidDataException ex) {
+			log.warn("Claude's answer did not parse as {}: {}", answerType.getSimpleName(), ex.getMessage());
 			return unavailable(LlmFailure.MALFORMED, "");
 		}
 		catch (AnthropicException ex) {
-			return unavailable(LlmFailure.API_ERROR, ex.getClass().getSimpleName());
+			log.warn("Claude call failed", ex);
+			return unavailable(LlmFailure.API_ERROR, "");
 		}
+	}
+
+	/**
+	 * What an error from the API means for users. A low credit balance comes back as a 400 whose
+	 * message says so, which no status or type tells apart from a bad request.
+	 */
+	private static LlmFailure failureOf(AnthropicServiceException ex) {
+		return switch (ex) {
+			case UnauthorizedException _, PermissionDeniedException _ -> LlmFailure.NO_CREDENTIALS;
+			case PaymentRequiredException _ -> LlmFailure.OUT_OF_CREDIT;
+			case BadRequestException bad when bad.apiMessage().orElse("").contains("credit balance") ->
+					LlmFailure.OUT_OF_CREDIT;
+			case RateLimitException _ -> LlmFailure.RATE_LIMITED;
+			case OverloadedException _ -> LlmFailure.UNAVAILABLE;
+			default -> ex.statusCode() >= 500 ? LlmFailure.UNAVAILABLE : LlmFailure.API_ERROR;
+		};
+	}
+
+	/** What the operator can do about it, for the log. */
+	private String hint(LlmFailure failure) {
+		return switch (failure) {
+			case NO_CREDENTIALS -> ". Check ANTHROPIC_API_KEY, or that the key may use " + properties.model();
+			case OUT_OF_CREDIT -> ". Add credit in the Claude Console under Billing";
+			case API_ERROR -> ". The request is wrong: this is a bug in skillpath";
+			default -> "";
+		};
 	}
 
 	/** Spring calls this on shutdown, which frees the HTTP client's threads and connections. */

@@ -76,7 +76,7 @@ class GoalInterpreterTest {
 		assertThat(targets.source()).isEqualTo(TargetSource.ROLE_TEMPLATE);
 		assertThat(targets.skills()).containsExactly(SQL, REST_API, DOCKER);
 		assertThat(targets.explanation()).startsWith(
-				"Claude was not used: Claude did not answer in time (no answer within 25 s), so the built-in rules chose the skills.");
+				"Claude was not used because Claude took too long to answer (more than 25 s). The built-in rules chose the skills instead.");
 		then(readings).should(never()).save(any());
 	}
 
