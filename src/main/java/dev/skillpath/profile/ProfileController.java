@@ -28,6 +28,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/profiles")
 public class ProfileController {
 
+	/** Sortable fields of the list, each optionally followed by {@code ,asc} or {@code ,desc}. */
+	private static final String SORT_PATTERN = "(id|name|yearsOfExperience)(,(asc|desc))?";
+
 	private final ProfileService profiles;
 	private final SkillCatalog catalog;
 
@@ -35,9 +38,6 @@ public class ProfileController {
 		this.profiles = profiles;
 		this.catalog = catalog;
 	}
-
-	/** Sortable fields of the list, each optionally followed by {@code ,asc} or {@code ,desc}. */
-	private static final String SORT_PATTERN = "(id|name|yearsOfExperience)(,(asc|desc))?";
 
 	/**
 	 * One page of profiles. The parameters are checked here rather than left to Spring Data, so a

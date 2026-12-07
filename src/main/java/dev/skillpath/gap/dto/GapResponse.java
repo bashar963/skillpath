@@ -6,7 +6,7 @@ import dev.skillpath.gap.GapReason;
 import dev.skillpath.gap.TargetSource;
 import dev.skillpath.profile.Goal;
 import dev.skillpath.profile.Proficiency;
-import dev.skillpath.skillgraph.Skill;
+import dev.skillpath.skillgraph.dto.SkillRef;
 import java.util.List;
 
 /**
@@ -29,13 +29,6 @@ public record GapResponse(long profileId, Goal goal, Targets targets, List<Missi
 
 	/** A target skill and why the goal needs it. */
 	public record TargetRef(int id, String name, String reason) {
-	}
-
-	public record SkillRef(int id, String name) {
-
-		static SkillRef of(Skill skill) {
-			return new SkillRef(skill.id(), skill.name());
-		}
 	}
 
 	public record MissingSkill(int id, String name, GapKind kind, GapReason reason) {

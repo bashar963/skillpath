@@ -36,9 +36,10 @@ public class SkillCatalog {
 	 */
 	public synchronized Skill addCustomSkill(NewCustomSkill request) {
 		var current = graph;
-		current.findByName(request.name()).ifPresent(existing -> {
-			throw CustomSkillRejectedException.duplicateName(existing);
-		});
+		var existing = current.findByName(request.name());
+		if (existing.isPresent()) {
+			throw CustomSkillRejectedException.duplicateName(existing.get());
+		}
 		if (request.parentId() != null && current.find(request.parentId()).isEmpty()) {
 			throw CustomSkillRejectedException.unknownParent(request.parentId());
 		}

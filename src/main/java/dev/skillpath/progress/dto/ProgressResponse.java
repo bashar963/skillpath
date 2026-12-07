@@ -7,7 +7,7 @@ import dev.skillpath.progress.Completion;
 import dev.skillpath.progress.DropReason;
 import dev.skillpath.progress.PathChange;
 import dev.skillpath.progress.Progress;
-import dev.skillpath.skillgraph.Skill;
+import dev.skillpath.skillgraph.dto.SkillRef;
 import java.time.Instant;
 import java.util.List;
 
@@ -21,13 +21,6 @@ import java.util.List;
 public record ProgressResponse(long profileId, String summary, int hoursPerWeek, Instant planAcceptedAt,
 		int stepsDone, int stepsLeft, int percentDone, List<DoneView> done, List<StepView> remaining,
 		List<ChangeView> changes) {
-
-	public record SkillRef(int id, String name) {
-
-		static SkillRef of(Skill skill) {
-			return new SkillRef(skill.id(), skill.name());
-		}
-	}
 
 	public record DoneView(SkillRef skill, int hours, Instant completedAt) {
 

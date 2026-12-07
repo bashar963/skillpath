@@ -113,13 +113,12 @@ public final class SkillGraph {
 	}
 
 	private void checkParentsExist() {
-		definitions.values().stream()
-				.filter(d -> !d.isRoot() && !definitions.containsKey(d.parentId()))
-				.findFirst()
-				.ifPresent(d -> {
-					throw new IllegalArgumentException("Skill '%s' has unknown parent id %d"
-							.formatted(d.skill().name(), d.parentId()));
-				});
+		for (var definition : definitions.values()) {
+			if (!definition.isRoot() && !definitions.containsKey(definition.parentId())) {
+				throw new IllegalArgumentException("Skill '%s' has unknown parent id %d"
+						.formatted(definition.skill().name(), definition.parentId()));
+			}
+		}
 	}
 
 	/** With one parent per skill, a cycle shows up as a walk to the root that never ends. */

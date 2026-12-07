@@ -4,6 +4,7 @@ import dev.skillpath.profile.dto.ProfileRequest;
 import dev.skillpath.profile.dto.SkillRating;
 import dev.skillpath.skillgraph.SkillCatalog;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -96,7 +97,7 @@ public class ProfileService {
 				.filter(skillId -> graph.find(skillId).isEmpty())
 				.forEach(skillId -> errors.add("unknown skill id " + skillId));
 		if (!errors.isEmpty()) {
-			errors.sort(null);
+			errors.sort(Comparator.naturalOrder());
 			throw new InvalidProfileException(errors);
 		}
 	}

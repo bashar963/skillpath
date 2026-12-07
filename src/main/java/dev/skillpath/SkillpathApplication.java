@@ -17,5 +17,4 @@ public class SkillpathApplication {
 	Clock clock() {
 		return Clock.systemUTC();
 	}
-
 }

@@ -8,7 +8,7 @@ import dev.skillpath.path.Coaching;
 import dev.skillpath.path.LearningPath;
 import dev.skillpath.path.Step;
 import dev.skillpath.profile.Goal;
-import dev.skillpath.skillgraph.Skill;
+import dev.skillpath.skillgraph.dto.SkillRef;
 import java.util.List;
 
 /**
@@ -20,13 +20,6 @@ import java.util.List;
  */
 public record PathResponse(long profileId, Goal goal, TargetSource source, Coaching coaching, String summary,
 		int hoursPerWeek, int totalHours, int weeks, List<StepView> steps) {
-
-	public record SkillRef(int id, String name) {
-
-		static SkillRef of(Skill skill) {
-			return new SkillRef(skill.id(), skill.name());
-		}
-	}
 
 	/** One step; {@code ruleHours} is the fixed rule's estimate, for comparison when Claude changed {@code hours}. */
 	public record StepView(int number, SkillRef skill, GapKind kind, GapReason reason, List<SkillRef> buildsOn,
