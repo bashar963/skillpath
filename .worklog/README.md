@@ -125,7 +125,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** templates are data, so they can grow without code, and the startup check stops a typo from silently dropping a skill. Naming the source prepares the agent feature, whose LLM answer becomes one more source with these rules as its fallback. Keeping adjustments apart from the goal means "I don't want Docker" still holds after the user rewords the goal. Trade-off: keyword matching takes words literally, so a project that says "design" gets the Design skill; the user can remove it, and the LLM will do better. The catalog's own parents also show through: AWS lists DevOps as its prerequisite (see D4).
 - **Agent's role:** proposed the templates, the longest-match rule and the stored adjustments; I chose `INTERMEDIATE` as the line for "known".
 - **Commits:** `54f667f`
-- **Looking back:**
+- **Looking back:** the longest alias was the wrong measure: "Full stack web developer" matched the frontend template, because "web developer" is longer than "full stack". Job words every role shares ("developer", "engineer") are no evidence, so they no longer count, and a tie goes to the alias named first.
 
 ### D12. Learning path computed from the gap on every request, one chain at a time, with simple visible estimates
 

@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class GoalResolver {
+
+	/** Job words that end many aliases and tell no role from another. */
+	private static final Pattern JOB_WORDS = Pattern.compile(" (developer|engineer|dev)$");
 
 	private final GoalTemplates templates;
 
@@ -63,17 +67,22 @@ public class GoalResolver {
 		return new TargetSkills(mentioned, TargetSource.KEYWORDS, "Skills named in the %s.".formatted(where));
 	}
 
-	/** The template with the longest alias found as whole words in the title, if any. */
+	/**
+	 * The template whose alias says most about the role, found as whole words in the title, if any.
+	 * A job word every role shares ("developer", "engineer") is not evidence, so "full stack" beats
+	 * "web developer" in "Full stack web developer". Equal evidence goes to the alias named first.
+	 */
 	private Optional<RoleTemplate> matchingTemplate(String title) {
 		var words = " " + words(title) + " ";
-		record Match(RoleTemplate template, int length) {
+		record Match(RoleTemplate template, int evidence, int position) {
 		}
 		return templates.roles().stream()
 				.flatMap(template -> template.names()
 						.map(GoalResolver::words)
 						.filter(alias -> words.contains(" " + alias + " "))
-						.map(alias -> new Match(template, alias.length())))
-				.max(Comparator.comparingInt(Match::length))
+						.map(alias -> new Match(template, JOB_WORDS.matcher(alias).replaceAll("").length(),
+								words.indexOf(" " + alias + " "))))
+				.max(Comparator.comparingInt(Match::evidence).thenComparing(Match::position, Comparator.reverseOrder()))
 				.map(Match::template);
 	}
 
