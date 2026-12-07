@@ -178,3 +178,10 @@ The first command should list the commits for that decision. The second should s
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+
+**Old decision IDs in commits.** On day 2 I merged related entries to keep this log under 200 lines. Six earlier commits still carry the old IDs, and history is never rewritten, so here is where each one went. In these commits the `Decision:` line sits above the co-author line instead of on the last line, so search them with `git log --grep`:
+
+- `053ef9b` D6 (Spring Modulith) and `0edf0cc` D10 (`dto` subpackage): now D3.
+- `7467d2b` D7 (`/api/v1`, paging) and `d7f8128` D8 (springdoc): now D7.
+- `d2a721d` D9 (`dev`/`prod` profiles): now D2.
+- `f1494d5` D1: unchanged.
