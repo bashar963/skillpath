@@ -85,7 +85,7 @@ class ClaudeLanguageModel implements LanguageModel, AutoCloseable {
 				.addUserMessage(question.user())
 				.outputConfig(StructuredOutputConfig.<T>builder()
 						.format(answerType)
-						.effort(OutputConfig.Effort.of(properties.effort()))
+						.effort(OutputConfig.Effort.of(properties.effort().apiValue()))
 						.build())
 				.build();
 		try {
@@ -154,7 +154,8 @@ class ClaudeLanguageModel implements LanguageModel, AutoCloseable {
 			case NO_CREDENTIALS -> ". Check ANTHROPIC_API_KEY, or that the key may use " + properties.model();
 			case OUT_OF_CREDIT -> ". Add credit in the Claude Console under Billing";
 			case API_ERROR -> ". The request is wrong: this is a bug in skillpath";
-			default -> "";
+			case RATE_LIMITED, UNAVAILABLE -> ". Claude is asked again after the pause";
+			case DISABLED, TIMEOUT, NETWORK, REFUSED, TRUNCATED, MALFORMED, BACKING_OFF -> "";
 		};
 	}
 

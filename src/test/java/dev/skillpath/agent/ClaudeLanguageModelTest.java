@@ -35,8 +35,8 @@ class ClaudeLanguageModelTest {
 	}
 
 	private static final LlmQuestion QUESTION = new LlmQuestion("test", "Be brief.", "Hello");
-	private static final AgentProperties PROPERTIES = new AgentProperties(true, "claude-opus-5-5", "low", 8000,
-			Duration.ofSeconds(25), Duration.ofSeconds(60));
+	private static final AgentProperties PROPERTIES = new AgentProperties(true, "claude-opus-5-5",
+			AgentProperties.Effort.LOW, 8000, Duration.ofSeconds(25), Duration.ofSeconds(60));
 
 	private final MessageService messages = mock(MessageService.class);
 	private final AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-12-06T10:00:00Z"));
