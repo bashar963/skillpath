@@ -160,6 +160,18 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the official SDK (`anthropic-java`) behind one `LanguageModel` interface in an `agent` module; it never throws, and every failure comes back as one of the `LlmFailure` values (timeout, credentials, rate limit, refusal, malformed answer, ...). Claude answers in a record-shaped JSON schema (structured output). `GoalInterpreter` lets Claude pick target skills by catalog id, each with a reason; `PathCoach` gives each step a focus for this learner and hours within a quarter to one and a half times the rule's. Unknown ids and out-of-range hours are dropped, and whatever Claude cannot answer falls back to D11/D12. Answers are stored per goal and per profile step. Timeout 25 s, no retries, and a 60 s pause after a service failure. `TargetSource.LLM` and `advisedBy` say which source answered; the explanation says why Claude was not used.
 - **Why:** the official SDK knows the current models' rules (no `temperature`, thinking always on) and turns a record into the output schema, where Spring AI may lag. Keeping prompts in the feature modules and the client in `agent` keeps module dependencies one-way. Stored answers make the gap and path stable, so progress does not report changes that are only LLM noise, and a repeat request costs nothing. Trade-off: the first request for a new goal waits for Claude, up to the timeout.
 - **Agent's role:** proposed the SDK over Spring AI, the stored answers, the bounds on hours and the backoff; I chose the SDK and to build both the goal reader and the coach.
+- **Commits:** `d777f33`, `43f4aa4`
+- **Looking back:**
+
+### D15. Web app: one static page over the public API, with no build step
+
+- **When:** day 3
+- **Area:** UI, demo
+- **Context:** judges see the service through a demo, and curl calls do not show what the gap, the path and the Claude fallback mean to a learner. The deadline leaves about a day, and judges must still run the service with no setup.
+- **Options considered:** Thymeleaf pages rendered by Spring MVC; a React or Vue app with its own build; one static page in plain HTML, CSS and JavaScript served by Spring Boot from `static/`.
+- **Choice:** one static page (`index.html`, `css/brand.css`, `css/app.css`, `js/app.js`) that calls only the versioned REST API. Brand colours and type come from the branding guide as CSS tokens. Each section shows whether Claude or the rules answered and why. Values from the API are put on the page as text, never as HTML. The page loads the gap, then the path, then the progress, so one new goal asks Claude once.
+- **Why:** the jar still serves everything on one port, and there is no Node toolchain to install. The page is a client of the same API anyone else would use, so it tests that API and adds no second way in. Thymeleaf would duplicate every view in Java, and a JavaScript framework would add a build for a page this size. Trade-off: no components or types in the front end, which is fine for a page of under 1,000 lines with its styles.
+- **Agent's role:** proposed the static page over Thymeleaf and a framework, and the load order; I gave the branding.
 - **Commits:**
 - **Looking back:**
 

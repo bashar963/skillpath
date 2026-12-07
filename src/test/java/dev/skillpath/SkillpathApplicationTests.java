@@ -60,6 +60,13 @@ class SkillpathApplicationTests {
 	}
 
 	@Test
+	void webAppIsServedAtTheRoot() {
+		assertThat(mvc.get().uri("/")).hasStatusOk().hasViewName("forward:index.html");
+		assertThat(mvc.get().uri("/index.html")).hasStatusOk().bodyText().contains("<title>skillpath</title>");
+		assertThat(mvc.get().uri("/js/app.js")).hasStatusOk().bodyText().contains("const API = 'api/v1';");
+	}
+
+	@Test
 	void customSkillIsStoredAndJoinsTheCatalogGraph() {
 		var sql = catalog.graph().findByName("SQL").orElseThrow();
 

@@ -17,18 +17,24 @@ a project, or a new stack.
 | Learning path to the missing skills | done |
 | Progress check: done, next, and what changes when the path changes | done |
 | Agent feature: Claude reads the goal and coaches the path, with the rules as fallback | done |
+| Web app over the API: profile, gap, path and progress on one page | done |
 
 ## Run it locally
 
 Requirements: JDK 25. Gradle is not needed; the wrapper downloads it.
 
 ```bash
-./gradlew bootRun        # starts on http://localhost:8080
+./gradlew bootRun        # web app and API on http://localhost:8080
 ./gradlew build          # compiles and runs the tests
 ```
 
 Claude: set `ANTHROPIC_API_KEY` first to turn on the agent feature (see below). Without it, every
 answer comes from the deterministic rules and says so.
+
+Open http://localhost:8080 for the web app: create a profile, see the gap and the path, mark
+steps done and change the goal to see the progress check explain what changed. Each section shows
+whether Claude or the rules answered, and why. The page is plain HTML, CSS and JavaScript in
+`src/main/resources/static/` with no build step, and it uses only the public API below.
 
 Health check: `curl http://localhost:8080/actuator/health`
 
