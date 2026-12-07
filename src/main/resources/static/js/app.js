@@ -71,9 +71,17 @@ function toast(message, isError = false) {
 	toast.timer = setTimeout(() => { box.hidden = true; }, isError ? 7000 : 3500);
 }
 
-/** Runs a change, reports it, and reloads the profile so every section shows the new state. */
-async function act(change, message) {
+/**
+ * Runs a change, reports it, and reloads the profile so every section shows the new state.
+ * With {@code busy}, that card shows the thinking animation until the new state is in.
+ */
+async function act(change, message, busy) {
 	document.body.classList.add('busy');
+	const overlay = busy ? el('div', { class: 'busy-overlay' }, thinking(busy.steps)) : null;
+	if (overlay) {
+		busy.card.classList.add('card-busy');
+		busy.card.append(overlay);
+	}
 	try {
 		await change();
 		if (message) toast(message);
@@ -82,7 +90,64 @@ async function act(change, message) {
 		toast(error.message, true);
 	} finally {
 		document.body.classList.remove('busy');
+		overlay?.remove();
+		busy?.card.classList.remove('card-busy');
 	}
+}
+
+/** What each wait is really doing, in order, for the thinking animation. */
+const STEPS = {
+	gap: ['Claude is reading your goal', 'Looking through the skill catalog', 'Picking what your goal needs',
+		'Checking every pick against the skill graph'],
+	path: ['Claude is coaching your path', 'Weighing the skills you already have', 'Estimating hours for each step',
+		'Keeping every step after what it builds on'],
+};
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+function svg(tag, attributes = {}, ...children) {
+	const node = document.createElementNS(SVG, tag);
+	for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+	node.append(...children);
+	return node;
+}
+
+/**
+ * A learning path drawing itself: a gold line runs through five skill nodes that light up in
+ * turn, while the caption walks through {@code steps} and a counter shows the seconds waited.
+ */
+function thinking(steps) {
+	const points = [[16, 44], [68, 20], [120, 38], [172, 14], [224, 30]];
+	const d = `M ${points.map(([x, y]) => `${x} ${y}`).join(' L ')}`;
+	const drawing = svg('svg', { class: 'thinking-path', viewBox: '0 0 240 58', 'aria-hidden': 'true' },
+		svg('path', { class: 'track', d, pathLength: 100 }),
+		svg('path', { class: 'trace', d, pathLength: 100 }),
+		...points.map(([x, y], i) => svg('circle', { class: 'node', cx: x, cy: y, r: 6, style: `--i:${i}` })),
+		svg('circle', { class: 'spark', r: 4 },
+			svg('animateMotion', { dur: '2.4s', repeatCount: 'indefinite', path: d, keyPoints: '0;1;1',
+				keyTimes: '0;0.8;1', calcMode: 'linear' })));
+	const caption = el('span', { class: 'thinking-caption' }, steps[0]);
+	const seconds = el('span', { class: 'thinking-seconds' });
+	const box = el('div', { class: 'thinking', role: 'status' }, drawing, el('p', {}, caption, seconds));
+
+	const started = Date.now();
+	let step = 0;
+	const timer = setInterval(() => {
+		if (!box.isConnected) {
+			clearInterval(timer);
+			return;
+		}
+		const waited = Math.floor((Date.now() - started) / 1000);
+		seconds.textContent = waited >= 2 ? ` · ${waited} s` : '';
+		if (waited > 0 && waited % 3 === 0 && step < steps.length - 1 && waited / 3 > step) {
+			step += 1;
+			caption.classList.remove('enter');
+			void caption.offsetWidth; // restart the fade-in
+			caption.textContent = steps[step];
+			caption.classList.add('enter');
+		}
+	}, 250);
+	return box;
 }
 
 function badge(source) {
@@ -92,8 +157,9 @@ function badge(source) {
 		SOURCE_LABELS[source] ?? source);
 }
 
-function loading(text) {
-	return el('div', { class: 'loading' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), text);
+/** A quiet placeholder for a section that waits on another one. */
+function waiting(text) {
+	return el('p', { class: 'small muted' }, text);
 }
 
 function card(number, title, ...content) {
@@ -314,12 +380,12 @@ async function openProfile(id, { refresh = false } = {}) {
 		if (state.profileId === id) main.replaceChildren(head, profileCard(profile), ...sections);
 		return;
 	}
-	const gapCard = card(2, 'Gap', loading('Reading your goal. Claude can take up to 25 seconds the first time.'));
-	const pathCard = card(3, 'Path', loading('Waiting for the gap'));
-	main.replaceChildren(head, profileCard(profile), gapCard, pathCard, card(4, 'Progress', loading('Waiting for the path')));
+	const gapCard = card(2, 'Gap', thinking(STEPS.gap));
+	const pathCard = card(3, 'Path', waiting('Waiting for the gap'));
+	main.replaceChildren(head, profileCard(profile), gapCard, pathCard, card(4, 'Progress', waiting('Waiting for the path')));
 	const sections = await loadSections(id, (gap) => {
 		gapCard.replaceWith(gap);
-		pathCard.replaceChildren(pathCard.firstChild, loading('Coaching your path. Claude can take up to 25 seconds the first time.'));
+		pathCard.replaceChildren(pathCard.firstChild, thinking(STEPS.path));
 	});
 	if (state.profileId === id) main.replaceChildren(head, main.children[1], ...sections);
 }
@@ -453,7 +519,8 @@ function gapView(gap) {
 				'Undo my changes') : null,
 				claudeCanRead ? el('button', { type: 'button', class: 'btn btn-accent btn-small',
 					title: 'Forget how Claude read the goal and ask again',
-					onclick: () => act(() => api('DELETE', `/profiles/${id}/gap/interpretation`), 'Claude read the goal again') },
+					onclick: (event) => act(() => api('DELETE', `/profiles/${id}/gap/interpretation`), 'Claude read the goal again',
+						{ card: event.currentTarget.closest('.card'), steps: STEPS.gap }) },
 				'Ask Claude again') : null)),
 		el('p', { class: fellBack ? 'alert alert-info' : 'small muted' }, gap.targets.explanation),
 		el('div', { class: 'section' },
@@ -526,7 +593,8 @@ function pathView(path, done, nextSkillId) {
 			el('div', { class: 'actions' },
 				path.steps.length ? el('button', { type: 'button', class: 'btn btn-accent btn-small',
 					title: "Forget Claude's advice for the steps and ask again",
-					onclick: () => act(() => api('DELETE', `/profiles/${id}/path/advice?hoursPerWeek=${path.hoursPerWeek}`), 'Claude coached the path again') },
+					onclick: (event) => act(() => api('DELETE', `/profiles/${id}/path/advice?hoursPerWeek=${path.hoursPerWeek}`), 'Claude coached the path again',
+						{ card: event.currentTarget.closest('.card'), steps: STEPS.path }) },
 				'Ask Claude again') : null,
 				path.steps.length ? el('button', { type: 'button', class: 'btn btn-primary btn-small',
 					title: 'Measure progress against this path from now on',
