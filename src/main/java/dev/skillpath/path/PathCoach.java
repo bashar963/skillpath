@@ -15,6 +15,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -33,6 +36,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 class PathCoach {
 
 	static final int MAX_FOCUS = 500;
+
+	private static final Logger log = LoggerFactory.getLogger(PathCoach.class);
 
 	private static final String INSTRUCTIONS = """
 			You coach a software developer through a learning path that a planning system built for \
@@ -80,13 +85,26 @@ class PathCoach {
 				case LlmAnswer.Answered<CoachAnswer>(var answer, var model) -> {
 					var fresh = accepted(answer, toAdvise);
 					known.putAll(fresh);
-					newTransaction.executeWithoutResult(_ -> fresh.forEach((skillId, a) ->
+					store(() -> fresh.forEach((skillId, a) ->
 							advice.save(new StepAdviceEntity(profile.id(), skillId, a, model, clock.instant()))));
 				}
 				case LlmAnswer.Unavailable<CoachAnswer> unavailable -> failure = unavailable.describe();
 			}
 		}
 		return path.advised(known, coaching(known.size(), path.steps().size(), failure));
+	}
+
+	/**
+	 * Saves Claude's answer in its own transaction. Saving is best effort: if another request
+	 * stored the same answer first, or the database refuses, this request still uses the answer.
+	 */
+	private void store(Runnable save) {
+		try {
+			newTransaction.executeWithoutResult(_ -> save.run());
+		}
+		catch (DataAccessException ex) {
+			log.warn("Claude's answer was used but not stored: {}", ex.getMostSpecificCause().getMessage());
+		}
 	}
 
 	/** Forgets the profile's advice, so the next path asks Claude again for every step. */

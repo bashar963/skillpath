@@ -16,6 +16,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -36,6 +39,8 @@ class GoalInterpreter {
 	static final int MAX_SKILLS = 12;
 	static final int MAX_REASON = 500;
 	static final int MAX_SUMMARY = 1000;
+
+	private static final Logger log = LoggerFactory.getLogger(GoalInterpreter.class);
 
 	private static final String INSTRUCTIONS = """
 			You help a software developer plan what to learn next. Read their goal, which is a job role \
@@ -78,6 +83,19 @@ class GoalInterpreter {
 		};
 	}
 
+	/**
+	 * Saves Claude's answer in its own transaction. Saving is best effort: if another request
+	 * stored the same answer first, or the database refuses, this request still uses the answer.
+	 */
+	private void store(Runnable save) {
+		try {
+			newTransaction.executeWithoutResult(_ -> save.run());
+		}
+		catch (DataAccessException ex) {
+			log.warn("Claude's answer was used but not stored: {}", ex.getMostSpecificCause().getMessage());
+		}
+	}
+
 	/** Forgets Claude's reading of the goal, so the next gap asks again. */
 	void forget(Goal goal) {
 		switch (goal) {
@@ -100,7 +118,7 @@ class GoalInterpreter {
 			case LlmAnswer.Answered<GoalAnswer>(var answer, var model) -> {
 				var reading = new GoalInterpretationEntity(key, text, clip(answer.summary(), MAX_SUMMARY), model,
 						clock.instant(), picks(answer));
-				newTransaction.executeWithoutResult(_ -> readings.save(reading));
+				store(() -> readings.save(reading));
 				yield fromReading(goal, reading, graph);
 			}
 			case LlmAnswer.Unavailable<GoalAnswer> unavailable -> resolver.resolve(goal, graph)

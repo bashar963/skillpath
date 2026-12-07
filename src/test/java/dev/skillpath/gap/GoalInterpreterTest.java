@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
 
 class GoalInterpreterTest {
@@ -54,6 +55,18 @@ class GoalInterpreterTest {
 		assertThat(llm.questions().getFirst().user()).isEqualTo("<goal type=\"role\">Backend developer</goal>");
 		assertThat(llm.questions().getFirst().system()).contains("80: Spring Boot (builds on Java)");
 		then(readings).should().save(any());
+	}
+
+	@Test
+	void anAnswerThatCannotBeStoredIsStillUsed() {
+		given(readings.save(any())).willThrow(new DataIntegrityViolationException("duplicate key"));
+		var llm = FakeLanguageModel.answering(new GoalAnswer(List.of(
+				new PickedSkill(DOCKER.id(), "Ship what you build.")), "A backend role."));
+
+		var targets = interpreter(llm).targetsFor(BACKEND, GRAPH);
+
+		assertThat(targets.source()).isEqualTo(TargetSource.LLM);
+		assertThat(targets.skills()).containsExactly(DOCKER);
 	}
 
 	@Test
