@@ -6,15 +6,16 @@ import dev.skillpath.skillgraph.SkillCatalog;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Gap analysis for a profile: resolves its goal into target skills (with Claude where it can,
  * see {@link GoalInterpreter}), applies the user's own additions and removals, and compares
  * the result with the profile's skills.
+ *
+ * <p>No method holds a transaction: reading the goal can wait on Claude, and a database
+ * connection must not wait with it. Each repository call runs in a short transaction of its own.
  */
 @Service
-@Transactional
 public class GapService {
 
 	private final ProfileService profiles;
@@ -30,7 +31,6 @@ public class GapService {
 		this.adjustments = adjustments;
 	}
 
-	@Transactional(readOnly = true)
 	public Gap analyse(long profileId) {
 		var profile = profiles.get(profileId);
 		var graph = catalog.graph();

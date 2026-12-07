@@ -15,6 +15,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -106,20 +107,27 @@ class GoalInterpreter {
 		}
 	}
 
+	/**
+	 * The stored reading of the goal, or Claude's answer now. The stored reading is read in a short
+	 * transaction of its own, so no database connection is held while Claude thinks.
+	 */
 	private TargetSkills interpret(Goal goal, String key, String text, SkillGraph graph) {
-		var stored = readings.findById(key);
-		if (stored.isPresent()) {
-			return fromReading(goal, stored.get(), graph);
-		}
+		var stored = Objects.requireNonNull(newTransaction.execute(_ -> readings.findById(key)
+				.map(reading -> targets(reading.picks(), reading.summary(), graph))));
+		return stored.map(targets -> orRules(goal, targets, graph))
+				.orElseGet(() -> ask(goal, key, text, graph));
+	}
+
+	private TargetSkills ask(Goal goal, String key, String text, SkillGraph graph) {
 		var type = goal instanceof Goal.Role ? "role" : "project";
 		var question = new LlmQuestion("goal-interpretation", INSTRUCTIONS + catalog(graph),
 				"<goal type=\"%s\">%s</goal>".formatted(type, text));
 		return switch (llm.ask(question, GoalAnswer.class)) {
 			case LlmAnswer.Answered<GoalAnswer>(var answer, var model) -> {
-				var reading = new GoalInterpretationEntity(key, text, clip(answer.summary(), MAX_SUMMARY), model,
-						clock.instant(), picks(answer));
-				store(() -> readings.save(reading));
-				yield fromReading(goal, reading, graph);
+				var picks = picks(answer);
+				var summary = clip(answer.summary(), MAX_SUMMARY);
+				store(() -> readings.save(new GoalInterpretationEntity(key, text, summary, model, clock.instant(), picks)));
+				yield orRules(goal, targets(picks, summary, graph), graph);
 			}
 			case LlmAnswer.Unavailable<GoalAnswer> unavailable -> resolver.resolve(goal, graph)
 					.explainedAfter("Claude was not used because %s. The built-in rules chose the skills instead."
@@ -127,8 +135,8 @@ class GoalInterpreter {
 		};
 	}
 
-	private TargetSkills fromReading(Goal goal, GoalInterpretationEntity reading, SkillGraph graph) {
-		var targets = targets(reading.picks(), reading.summary(), graph);
+	/** Claude's targets, or the rules' when none of the skills Claude picked is in the catalog. */
+	private TargetSkills orRules(Goal goal, TargetSkills targets, SkillGraph graph) {
 		return targets.skills().isEmpty()
 				? resolver.resolve(goal, graph).explainedAfter(
 						"Claude found no catalog skill in this goal, so the built-in rules chose the skills.")
