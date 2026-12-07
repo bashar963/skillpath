@@ -36,6 +36,10 @@ steps done and change the goal to see the progress check explain what changed. E
 whether Claude or the rules answered, and why. The page is plain HTML, CSS and JavaScript in
 `src/main/resources/static/` with no build step, and it uses only the public API below.
 
+Demo: `demo/start.sh` (Git Bash on Windows) runs two copies with invented sample profiles, one with
+Claude on (port 8080) and one where every Claude call fails (port 8081), so the fallback can be
+shown next to the real thing.
+
 Health check: `curl http://localhost:8080/actuator/health`
 
 API docs: Swagger UI at http://localhost:8080/swagger-ui.html, OpenAPI JSON at `/v3/api-docs`.

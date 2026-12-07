@@ -36,9 +36,9 @@ The first command should list the commits for that decision. The second should s
 | | |
 |---|---|
 | Stack you built in | Java 25, Spring Boot 4.2 (home stack: Kotlin, distance: close) |
-| Interface (API, CLI, UI, other) | REST API (UI to be decided) |
+| Interface (API, CLI, UI, other) | REST API, and a web app that uses it (D15) |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
-| LLM used in the agent feature | to be decided in a later decision |
+| LLM used in the agent feature | Claude Opus 5.5 (`claude-opus-5-5`) through the official Anthropic Java SDK (D14) |
 | Extensions built, if any | none yet |
 
 ## Decisions
@@ -172,7 +172,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** one static page (`index.html`, `css/brand.css`, `css/app.css`, `js/app.js`) that calls only the versioned REST API. Brand colours and type come from the branding guide as CSS tokens. Each section shows whether Claude or the rules answered and why. Values from the API are put on the page as text, never as HTML. The page loads the gap, then the path, then the progress, so one new goal asks Claude once.
 - **Why:** the jar still serves everything on one port, and there is no Node toolchain to install. The page is a client of the same API anyone else would use, so it tests that API and adds no second way in. Thymeleaf would duplicate every view in Java, and a JavaScript framework would add a build for a page this size. Trade-off: no components or types in the front end, which is fine for a page of under 1,000 lines with its styles.
 - **Agent's role:** proposed the static page over Thymeleaf and a framework, and the load order; I gave the branding.
-- **Commits:**
+- **Commits:** `de4d8ff`
 - **Looking back:**
 
 ## Anything else
