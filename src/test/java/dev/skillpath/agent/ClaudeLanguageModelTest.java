@@ -67,7 +67,7 @@ class ClaudeLanguageModelTest {
 
 	@Test
 	void aTimeoutIsReportedThenCallsPauseForTheBackoff() {
-		given(messages.create(any(StructuredMessageCreateParams.class)))
+		given(messages.create(anyParams()))
 				.willThrow(new AnthropicIoException("Request timed out", new SocketTimeoutException("timeout")));
 
 		assertThat(model.ask(QUESTION, Answer.class)).isEqualTo(
@@ -77,16 +77,16 @@ class ClaudeLanguageModelTest {
 				new LlmAnswer.Unavailable<Answer>(LlmFailure.BACKING_OFF, "Claude took too long to answer"));
 		assertThat(((LlmAnswer.Unavailable<Answer>) model.ask(QUESTION, Answer.class)).describe())
 				.isEqualTo("Claude took too long to answer; Claude is tried again shortly");
-		verify(messages, times(1)).create(any(StructuredMessageCreateParams.class));
+		verify(messages, times(1)).create(anyParams());
 
 		now.set(now.get().plusSeconds(31));
 		model.ask(QUESTION, Answer.class);
-		verify(messages, times(2)).create(any(StructuredMessageCreateParams.class));
+		verify(messages, times(2)).create(anyParams());
 	}
 
 	@Test
 	void missingCredentialsAreExplainedWithoutSettingsOrKeys() {
-		given(messages.create(any(StructuredMessageCreateParams.class)))
+		given(messages.create(anyParams()))
 				.willThrow(new NoCredentialsException(List.of()));
 
 		var answer = model.ask(QUESTION, Answer.class);
@@ -98,7 +98,7 @@ class ClaudeLanguageModelTest {
 
 	@Test
 	void aLowCreditBalanceIsToldApartFromABadRequestAndPausesCalls() {
-		given(messages.create(any(StructuredMessageCreateParams.class))).willThrow(BadRequestException.builder()
+		given(messages.create(anyParams())).willThrow(BadRequestException.builder()
 				.headers(Headers.builder().build())
 				.body(apiError("invalid_request_error",
 						"Your credit balance is too low to access the Anthropic API."))
@@ -110,12 +110,12 @@ class ClaudeLanguageModelTest {
 		assertThat(((LlmAnswer.Unavailable<Answer>) answer).describe())
 				.isEqualTo("the Claude account behind this service is out of credit");
 		model.ask(QUESTION, Answer.class);
-		verify(messages, times(1)).create(any(StructuredMessageCreateParams.class));
+		verify(messages, times(1)).create(anyParams());
 	}
 
 	@Test
 	void anyOtherBadRequestIsTurnedDownAndItsMessageStaysInTheLog() {
-		given(messages.create(any(StructuredMessageCreateParams.class))).willThrow(BadRequestException.builder()
+		given(messages.create(anyParams())).willThrow(BadRequestException.builder()
 				.headers(Headers.builder().build())
 				.body(apiError("invalid_request_error", "max_tokens: too large"))
 				.build());
@@ -128,7 +128,7 @@ class ClaudeLanguageModelTest {
 
 	@Test
 	void anOverloadedServiceIsUnavailable() {
-		given(messages.create(any(StructuredMessageCreateParams.class))).willThrow(OverloadedException.builder()
+		given(messages.create(anyParams())).willThrow(OverloadedException.builder()
 				.statusCode(529)
 				.headers(Headers.builder().build())
 				.body(apiError("overloaded_error", "Overloaded"))
@@ -144,18 +144,23 @@ class ClaudeLanguageModelTest {
 
 	@Test
 	void anAnswerThatDoesNotParseIsMalformedAndDoesNotPauseOtherCalls() {
-		given(messages.create(any(StructuredMessageCreateParams.class)))
+		given(messages.create(anyParams()))
 				.willThrow(new AnthropicInvalidDataException("bad json", null));
 
 		assertThat(model.ask(QUESTION, Answer.class)).isEqualTo(
 				new LlmAnswer.Unavailable<Answer>(LlmFailure.MALFORMED, ""));
 		model.ask(QUESTION, Answer.class);
-		verify(messages, times(2)).create(any(StructuredMessageCreateParams.class));
+		verify(messages, times(2)).create(anyParams());
 	}
 
 	@Test
 	void turnedOffMeansNoCallAtAll() {
 		assertThat(new DisabledLanguageModel().ask(QUESTION, Answer.class)).isEqualTo(
 				new LlmAnswer.Unavailable<Answer>(LlmFailure.DISABLED, ""));
+	}
+
+	/** Any structured request, typed so that matching it needs no unchecked conversion. */
+	private static <T> StructuredMessageCreateParams<T> anyParams() {
+		return any();
 	}
 }
