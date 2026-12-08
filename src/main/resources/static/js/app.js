@@ -299,11 +299,12 @@ function showNewProfile() {
 			el('button', { type: 'button', class: 'btn-icon', 'aria-label': `Remove ${skill.name}`,
 				onclick: () => { skills.splice(index, 1); renderSkills(); } }, '×'))));
 
+	/** Adds the typed skill to the list; false if it is not in the catalog. */
 	const addSkill = () => {
 		const skill = skillByName(skillName.value);
 		if (!skill) {
 			toast(`"${skillName.value}" is not a skill in the catalog. Pick one from the list.`, true);
-			return;
+			return false;
 		}
 		if (!skills.some((s) => s.skillId === skill.id)) {
 			skills.push({ skillId: skill.id, name: skill.name, level: level.value, years: Number(years.value) });
@@ -311,11 +312,14 @@ function showNewProfile() {
 		}
 		skillName.value = '';
 		skillName.focus();
+		return true;
 	};
 
 	const form = el('form', { class: 'card', novalidate: false,
 		onsubmit: async (event) => {
 			event.preventDefault();
+			// A skill typed but not yet added with "Add" is meant to be part of the profile.
+			if (skillName.value.trim() && !addSkill()) return;
 			const data = new FormData(form);
 			try {
 				const profile = await api('POST', '/profiles', {
