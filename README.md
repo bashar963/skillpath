@@ -5,8 +5,6 @@ a project, or a new stack.
 
 **Stack:** Java 25, Spring Boot 4.2, Gradle (Kotlin DSL), H2 (file mode), Flyway.
 
-> Work in progress. This README grows as the capabilities land.
-
 ## Capabilities
 
 | Capability | Status |

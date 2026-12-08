@@ -76,7 +76,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `CLAUDE.md` with Java conventions (package by feature, records, sealed interfaces with exhaustive `switch`, `Optional` only as a return type, constructor injection, record DTOs, `ProblemDetail` errors, the LLM fallback rule). `ModularityTests` runs Spring Modulith's `verify()`, failing the build on cycles or on access to another feature's internals (test scope only). API request and response records live in `<feature>/dto`; entities, repositories and helpers stay flat and package-private.
 - **Why:** rules the agent reads every session cost less than fixing style afterwards, and one test enforces what the layout only suggests. Java has no "visible to the parent package" modifier, so a full layer split would have made entities and repositories public and weakened both. Trade-off: a feature folder still mixes controller, service and persistence files.
 - **Agent's role:** drafted the conventions; Modulith and the layer split came from a generic project template I pasted, and the agent kept what fit (dropping Lombok, MapStruct, Spring Security) and pointed out what a full split would expose. I chose the `dto`-only middle ground.
-- **Commits:** `c4086e2`, `053ef9b`, `0edf0cc`
+- **Commits:** `c4086e2`, `053ef9b`, `0edf0cc`, `60b69dd`
 - **Looking back:**
 
 ### D4. Skill graph: parents are prerequisites, held as an immutable in-memory graph, custom skills in the database
@@ -124,7 +124,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `goal-templates.json` holds nine stack-neutral role templates and a few skill aliases ("Postgres", "K8s"); it is checked against the catalog at startup. A role title picks the template with the longest alias it contains, plus skills its title names; a project gets the skills its description names, as whole words, longest name first, so "PostgreSQL" is never also "SQL". Every gap says which source chose its targets (`STACK`, `ROLE_TEMPLATE`, `KEYWORDS`, `NONE`). Targets bring their prerequisites; a skill held at `INTERMEDIATE` or above counts as covered. Additions and removals are rows in `gap_adjustment`, one per skill, and survive a goal change. `Gap.of` is a pure function, so the rules are unit-tested without Spring.
 - **Why:** templates are data, so they can grow without code, and the startup check stops a typo from silently dropping a skill. Naming the source prepares the agent feature, whose LLM answer becomes one more source with these rules as its fallback. Keeping adjustments apart from the goal means "I don't want Docker" still holds after the user rewords the goal. Trade-off: keyword matching takes words literally, so a project that says "design" gets the Design skill; the user can remove it, and the LLM will do better. The catalog's own parents also show through: AWS lists DevOps as its prerequisite (see D4).
 - **Agent's role:** proposed the templates, the longest-match rule and the stored adjustments; I chose `INTERMEDIATE` as the line for "known".
-- **Commits:** `54f667f`
+- **Commits:** `54f667f`, `9229d47`
 - **Looking back:** the longest alias was the wrong measure: "Full stack web developer" matched the frontend template, because "web developer" is longer than "full stack". Job words every role shares ("developer", "engineer") are no evidence, so they no longer count, and a tie goes to the alias named first.
 
 ### D12. Learning path computed from the gap on every request, one chain at a time, with simple visible estimates
@@ -160,7 +160,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the official SDK (`anthropic-java`) behind one `LanguageModel` interface in an `agent` module; it never throws, and every failure comes back as one of the `LlmFailure` values (timeout, credentials, rate limit, refusal, malformed answer, ...). Claude answers in a record-shaped JSON schema (structured output). `GoalInterpreter` lets Claude pick target skills by catalog id, each with a reason; `PathCoach` gives each step a focus for this learner and hours within a quarter to one and a half times the rule's. Unknown ids and out-of-range hours are dropped, and whatever Claude cannot answer falls back to D11/D12. Answers are stored per goal and per profile step. Timeout 25 s, no retries, and a 60 s pause after a service failure. `TargetSource.LLM` and `advisedBy` say which source answered; the explanation says why Claude was not used.
 - **Why:** the official SDK knows the current models' rules (no `temperature`, thinking always on) and turns a record into the output schema, where Spring AI may lag. Keeping prompts in the feature modules and the client in `agent` keeps module dependencies one-way. Stored answers make the gap and path stable, so progress does not report changes that are only LLM noise, and a repeat request costs nothing. Trade-off: the first request for a new goal waits for Claude, up to the timeout.
 - **Agent's role:** proposed the SDK over Spring AI, the stored answers, the bounds on hours and the backoff; I chose the SDK and to build both the goal reader and the coach.
-- **Commits:** `d777f33`, `43f4aa4`
+- **Commits:** `d777f33`, `43f4aa4`, `909dfde`, `efab6be`, `0e30c18`, `c720b91`
 - **Looking back:**
 
 ### D15. Web app: one static page over the public API, with no build step
@@ -172,7 +172,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** one static page (`index.html`, `css/brand.css`, `css/app.css`, `js/app.js`) that calls only the versioned REST API. Brand colours and type come from the branding guide as CSS tokens. Each section shows whether Claude or the rules answered and why. Values from the API are put on the page as text, never as HTML. The page loads the gap, then the path, then the progress, so one new goal asks Claude once.
 - **Why:** the jar still serves everything on one port, and there is no Node toolchain to install. The page is a client of the same API anyone else would use, so it tests that API and adds no second way in. Thymeleaf would duplicate every view in Java, and a JavaScript framework would add a build for a page this size. Trade-off: no components or types in the front end, which is fine for a page of under 1,000 lines with its styles.
 - **Agent's role:** proposed the static page over Thymeleaf and a framework, and the load order; I gave the branding.
-- **Commits:** `de4d8ff`
+- **Commits:** `de4d8ff`, `f8bc292`, `13adeb2`
 - **Looking back:**
 
 ## Anything else
